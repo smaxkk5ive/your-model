@@ -2,263 +2,395 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0c0b0a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f7f4ef" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Your Model</title>
 <style>
-  :root{
-    --bg:#08060d; --bg2:#0e0a17; --panel:#151020; --panel2:#1d1630;
-    --line:#2b2140; --line2:#3d2f5c; --text:#ece7f7; --muted:#968bb0;
-    --accent:#a06bff; --accent2:#7c5cff; --glow:rgba(160,107,255,.35);
-    --ok:#4ade80; --err:#ff6b8a; --warn:#fbbf24;
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%}
-  body{margin:0;background:
-      radial-gradient(1200px 600px at 110% -10%, rgba(124,92,255,.16), transparent 60%),
-      radial-gradient(900px 500px at -20% 110%, rgba(160,107,255,.10), transparent 60%),
-      var(--bg);
-    color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-    display:flex;flex-direction:column;height:100dvh;overflow:hidden}
-  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-  input,textarea,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);
-    border-radius:12px;padding:12px 13px;outline:none;width:100%}
-  input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(160,107,255,.12)}
-  ::placeholder{color:#6b6085}
+:root{
+  --bg:#0c0b0a;--bg2:#121110;--card:#181715;--card2:#201e1b;--line:#2a2724;--line2:#38342f;
+  --text:#f4efe8;--muted:#9c958b;--faint:#6b655d;
+  --acc:#ff7a45;--acc2:#ffb26b;--accInk:#1a0d06;--accSoft:rgba(255,122,69,.13);--accLine:rgba(255,122,69,.38);
+  --ok:#5ee6a0;--warn:#ffc35a;--err:#ff6b7a;--info:#7cc4ff;
+  --userBg:#2a221c;--shadow:0 12px 40px rgba(0,0,0,.45);
+  --r:20px;--ease:cubic-bezier(.2,.8,.2,1);
+  --st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom);--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:light){:root{
+  --bg:#f7f4ef;--bg2:#efebe4;--card:#fffdf9;--card2:#f3efe8;--line:#e6e0d6;--line2:#d8d0c3;
+  --text:#1d1a16;--muted:#6f685e;--faint:#a39b8f;--acc:#e8592a;--acc2:#f08a3c;--accInk:#fff;
+  --accSoft:rgba(232,89,42,.1);--accLine:rgba(232,89,42,.35);--userBg:#efe3d6;--shadow:0 12px 40px rgba(60,40,20,.12);
+  --ok:#1f9d63;--warn:#c98a12;--err:#d43c4c;--info:#2f7fc4;color-scheme:light}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.55 ui-sans-serif,-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,textarea{font:inherit;font-size:16px;color:var(--text)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:10px}
+svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{display:flex;height:100dvh;padding-left:var(--sl);padding-right:var(--sr)}
 
-  header{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
-  .logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;color:#fff;
-    background:linear-gradient(140deg,var(--accent),var(--accent2));box-shadow:0 6px 22px var(--glow);flex:0 0 34px}
-  .brand{font-weight:700;font-size:16px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pill{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);
-    border:1px solid var(--line);border-radius:999px;padding:5px 10px;white-space:nowrap}
-  .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
-  .dot.on{background:var(--ok);box-shadow:0 0 8px rgba(74,222,128,.7)}
-  .dot.off{background:var(--warn);box-shadow:0 0 8px rgba(251,191,36,.5)}
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40;backdrop-filter:blur(2px)}
+.scrim.on{opacity:1;pointer-events:auto}
+aside{position:fixed;z-index:41;top:0;bottom:0;left:0;width:min(86vw,320px);background:var(--bg2);border-right:1px solid var(--line);
+  transform:translateX(-102%);transition:transform .32s var(--ease);display:flex;flex-direction:column;
+  padding:calc(14px + var(--st)) 12px calc(12px + var(--sb)) calc(12px + var(--sl))}
+aside.on{transform:none;box-shadow:var(--shadow)}
+.dHead{display:flex;align-items:center;gap:10px;padding:4px 6px 14px}
+.dHead b{font-size:17px;letter-spacing:-.01em;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.navs{display:grid;gap:2px;margin-bottom:14px}
+.nav{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;color:var(--muted);font-weight:600;font-size:15px;transition:background .15s,color .15s}
+.nav:hover{background:var(--card)}
+.nav.on{background:var(--card2);color:var(--text)}
+.nav .n{margin-left:auto;font-size:12px;color:var(--faint);font-weight:600}
+.secT{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);padding:6px 12px 8px;display:flex;align-items:center}
+.secT button{margin-left:auto;color:var(--acc);font-size:13px;letter-spacing:0;text-transform:none;font-weight:600}
+#history{flex:1;overflow-y:auto;margin:0 -4px;padding:0 4px}
+.hi{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:10px 12px;border-radius:12px;font-size:14.5px;color:var(--text);transition:background .15s}
+.hi:hover{background:var(--card)}
+.hi.on{background:var(--accSoft)}
+.hi .tt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi .ct{font-size:12px;color:var(--faint)}
+.hi .del{opacity:0;color:var(--faint);padding:2px;border-radius:8px}
+.hi:hover .del,.hi.on .del{opacity:1}
+.hi .del:hover{color:var(--err)}
+.hEmpty{color:var(--faint);font-size:14px;padding:8px 12px}
 
-  nav{display:flex;gap:5px;padding:2px 12px 10px;border-bottom:1px solid var(--line)}
-  nav button{flex:1;padding:9px 4px;border-radius:11px;color:var(--muted);font-weight:650;font-size:13px;
-    border:1px solid transparent;display:flex;align-items:center;justify-content:center;gap:6px}
-  nav button.on{background:var(--panel2);color:#fff;border-color:var(--line2)}
-  nav button .cnt{font-size:10.5px;background:var(--panel);border:1px solid var(--line2);border-radius:999px;padding:1px 6px;color:var(--muted)}
+/* column */
+.col{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+header{display:flex;align-items:center;gap:8px;padding:calc(8px + var(--st)) 10px 8px;position:relative;z-index:5;
+  background:linear-gradient(var(--bg) 70%,transparent)}
+.ib{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;color:var(--muted);transition:background .15s,color .15s,transform .1s}
+.ib:hover{background:var(--card);color:var(--text)}
+.ib:active{transform:scale(.94)}
+.who{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:10px}
+.av{width:30px;height:30px;border-radius:10px;flex:none;display:grid;place-items:center;color:var(--accInk);font-weight:800;font-size:14px;
+  background:conic-gradient(from 200deg,var(--acc),var(--acc2),var(--acc));box-shadow:0 4px 18px var(--accSoft)}
+.whoT{min-width:0;line-height:1.2}
+.whoT b{display:block;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.stat{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none;position:relative}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.err{background:var(--err)}.dot.busy{background:var(--info)}
+.dot.ok::after,.dot.busy::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1.5px solid currentColor;color:var(--ok);animation:ping 2.4s infinite}
+.dot.busy::after{color:var(--info);animation-duration:1.2s}
+@keyframes ping{0%{transform:scale(.6);opacity:.9}80%,100%{transform:scale(1.9);opacity:0}}
 
-  main{flex:1;overflow-y:auto;padding:14px;display:none}
-  main.on{display:flex;flex-direction:column}
-  .card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);
-    border-radius:18px;padding:16px;margin-bottom:12px}
-  h2{margin:0 0 4px;font-size:16px}
-  .sub{color:var(--muted);font-size:12.5px;margin:0 0 12px}
-  label{display:block;font-size:12px;font-weight:650;color:#b8aed2;margin:12px 0 6px;letter-spacing:.02em}
-  .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-  .btn{flex:1;min-width:120px;padding:12px;border-radius:12px;border:1px solid var(--line2);
-    background:var(--panel2);font-weight:650;font-size:14px}
-  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:0;color:#fff;
-    box-shadow:0 8px 24px rgba(124,92,255,.28)}
-  .btn.ghost{background:transparent}
-  .btn.danger{color:#ffb3c4;border-color:#4a2333}
-  .btn:active{transform:scale(.985)}
-  .btn:disabled{opacity:.5}
-  .status{font-size:12.5px;color:var(--muted);margin-top:10px;min-height:18px;overflow-wrap:anywhere}
-  .status.ok{color:var(--ok)} .status.err{color:var(--err)}
+.view{flex:1;min-height:0;display:none;flex-direction:column}
+.view.on{display:flex;animation:vin .28s var(--ease)}
+@keyframes vin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.wrap{max-width:760px;margin:0 auto;padding:6px 18px 24px}
 
-  /* chat */
-  #chatBar{display:flex;gap:8px;align-items:center;margin-bottom:10px}
-  #chatBar select{flex:1;padding:9px 11px;font-size:13px;border-radius:10px}
-  #chatBar button{padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);font-size:13px;font-weight:600;white-space:nowrap}
-  #chat{flex:1;overflow-y:auto;padding:2px 0 8px}
-  .msg{display:flex;margin-bottom:14px;animation:fade .18s ease}
-  @keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
-  .msg.user{justify-content:flex-end}
-  .wrap{max-width:88%}
-  .bubble{padding:11px 14px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);
-    white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
-  .msg.user .bubble{background:linear-gradient(160deg,#2a1f45,#241a3b);border-color:#3a2a5c;border-bottom-right-radius:5px}
-  .msg.ai .bubble{border-bottom-left-radius:5px}
-  .meta{display:flex;gap:8px;align-items:center;margin-top:5px;font-size:11px;color:var(--muted);flex-wrap:wrap}
-  .meta button{padding:2px 7px;border-radius:7px;border:1px solid transparent;color:var(--muted)}
-  .meta button:hover{background:var(--panel2);border-color:var(--line)}
-  .memchip{color:#c9b6ff;border:1px solid #34264f;border-radius:999px;padding:1px 7px;background:#1a1330}
-  .empty{margin:auto;text-align:center;color:var(--muted);font-size:14px;padding:30px 10px}
-  .empty b{display:block;color:var(--text);font-size:18px;margin-bottom:6px}
-  .empty .big{font-size:38px;margin-bottom:10px}
-  footer{display:none;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
-  footer.on{display:flex}
-  #input{flex:1;min-width:0;padding:12px 14px;border-radius:14px;font-size:16px}
-  #send{width:50px;height:50px;flex:0 0 50px;border-radius:14px;border:0;color:#fff;font-size:17px;
-    background:linear-gradient(140deg,var(--accent),var(--accent2));box-shadow:0 6px 20px var(--glow)}
-  #send.stop{background:#3a2030;box-shadow:none;color:#ff9dae}
-  .typing{display:inline-flex;gap:4px}
-  .typing i{width:6px;height:6px;border-radius:50%;background:#9a7bd6;animation:bounce 1.2s infinite}
-  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
-  @keyframes bounce{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+/* hero */
+.hero{min-height:100%;display:flex;flex-direction:column;justify-content:center;padding:24px 4px 12px}
+.live{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font-size:13px;color:var(--muted);background:var(--card);
+  border:1px solid var(--line);border-radius:999px;padding:6px 12px 6px 10px;margin-bottom:22px}
+.hero h1{font-size:clamp(34px,8.5vw,54px);line-height:1.02;letter-spacing:-.035em;margin:0 0 12px;font-weight:750}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);font-size:17px;margin:0 0 26px;max-width:30em}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chip{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 14px 13px;font-size:14.5px;line-height:1.35;
+  transition:transform .15s var(--ease),border-color .15s,background .15s;display:flex;flex-direction:column;gap:8px;min-height:92px}
+.chip i{font-style:normal;font-size:18px}
+.chip:hover{border-color:var(--accLine);transform:translateY(-2px)}
+.chip:active{transform:scale(.98)}
+.feed{margin-top:22px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:6px 14px}
+.feed .r{display:flex;align-items:center;gap:12px;padding:10px 0;font-size:14px}
+.feed .r+.r{border-top:1px solid var(--line)}
+.feed .r span{flex:1}.feed .r small{color:var(--faint);font-size:12px}
+.feed .ic{width:30px;height:30px;border-radius:10px;background:var(--accSoft);color:var(--acc);display:grid;place-items:center}
+.feed .ic svg{width:16px;height:16px}
 
-  /* memory list */
-  .mem{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
-  .mem:last-child{border-bottom:0}
-  .mem .t{flex:1;min-width:0}
-  .mem .txt{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
-  .mem .info{font-size:11px;color:var(--muted);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
-  .kind{text-transform:uppercase;letter-spacing:.06em;font-size:9.5px;padding:1px 6px;border-radius:999px;
-    border:1px solid var(--line2);color:#c2b0e6}
-  .kind.correction{color:#ffc2cf;border-color:#5a2c3d}
-  .kind.knowledge{color:#a8c8ff;border-color:#2c3d5a}
-  .kind.preference{color:#ffe0a8;border-color:#5a4a2c}
-  .mem .x{color:var(--muted);font-size:16px;padding:0 4px;align-self:flex-start}
-  .mem .x:hover{color:var(--err)}
-  .toolbar{display:flex;gap:8px;margin-bottom:10px}
-  .toolbar input{flex:1}
-  .toolbar .btn{flex:0 0 auto;min-width:auto;padding:0 14px}
+/* messages */
+.msg{margin:18px 0;animation:min .25s var(--ease)}
+@keyframes min{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.msg.user{display:flex;justify-content:flex-end}
+.msg.user .bub{background:var(--userBg);border-radius:22px 22px 6px 22px;padding:11px 16px;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.ai .body{overflow-wrap:anywhere;font-size:16.5px;line-height:1.62}
+.body p{margin:0 0 .75em}.body p:last-child{margin-bottom:0}
+.body code{font:13.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--card2);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
+.body pre{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;overflow-x:auto;margin:0 0 .75em}
+.body pre code{background:none;border:0;padding:0;white-space:pre}
+.body.err{color:var(--err);font-size:15px;background:color-mix(in srgb,var(--err) 9%,transparent);border:1px solid color-mix(in srgb,var(--err) 28%,transparent);border-radius:14px;padding:11px 14px}
+.act{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:8px}
+.act .sp{width:14px;height:14px;border-radius:50%;border:2px solid var(--accLine);border-top-color:var(--acc);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.typing{display:inline-flex;gap:5px;padding:6px 0}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--acc);animation:bob 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bob{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-4px)}}
+.caret::after{content:"";display:inline-block;width:8px;height:1.05em;vertical-align:-3px;margin-left:2px;border-radius:2px;background:var(--acc);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.mems{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.mc{font-size:12px;color:var(--muted);border:1px solid var(--line);background:var(--bg2);border-radius:999px;padding:3px 10px;max-width:240px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:border-color .15s,color .15s}
+.mc:hover{border-color:var(--accLine);color:var(--text)}
+.mc.new{color:var(--acc);border-color:var(--accLine)}
+.fb{display:flex;gap:6px;margin-top:10px;opacity:.85}
+.fbb{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);padding:6px 11px;border-radius:999px;border:1px solid var(--line);transition:all .15s}
+.fbb svg{width:15px;height:15px}
+.fbb:hover{color:var(--text);border-color:var(--line2)}
+.fbb.done{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.jump{position:absolute;left:50%;bottom:calc(96px + var(--sb));transform:translate(-50%,10px);opacity:0;pointer-events:none;transition:all .2s;
+  background:var(--card2);border:1px solid var(--line2);border-radius:999px;width:38px;height:38px;display:grid;place-items:center;box-shadow:var(--shadow);z-index:6}
+.jump.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 
-  .kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13px}
-  .kv span:nth-child(even){color:var(--muted)}
-  .switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;
-    border-bottom:1px solid var(--line);font-size:14px}
-  .switch:last-child{border-bottom:0}
-  .switch input{width:auto;transform:scale(1.15)}
-  .note{font-size:11.5px;color:#7a6f96;margin-top:10px;line-height:1.5}
-  .backdrop{position:fixed;inset:0;background:rgba(4,3,8,.7);backdrop-filter:blur(4px);display:none;
-    align-items:flex-end;justify-content:center;z-index:50}
-  .backdrop.open{display:flex}
-  .sheet{width:100%;max-width:560px;background:var(--panel);border:1px solid var(--line2);
-    border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
-  .sheet h3{margin:0 0 4px;font-size:16px}
-  .sheet p{margin:0 0 12px;color:var(--muted);font-size:13px}
-  .sheet textarea{min-height:90px}
+/* composer */
+.composer{padding:6px 14px calc(12px + var(--sb));background:linear-gradient(transparent,var(--bg) 30%)}
+.cbox{max-width:760px;margin:0 auto;display:flex;align-items:flex-end;gap:8px;background:var(--card);border:1px solid var(--line2);border-radius:26px;
+  padding:6px 6px 6px 18px;transition:border-color .2s,box-shadow .2s;box-shadow:0 6px 30px rgba(0,0,0,.18)}
+.cbox:focus-within{border-color:var(--accLine);box-shadow:0 0 0 4px var(--accSoft)}
+#input{flex:1;min-width:0;background:none;border:0;outline:none;resize:none;max-height:180px;padding:10px 0;line-height:1.4}
+#input::placeholder{color:var(--faint)}
+#send{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;color:var(--accInk);
+  background:linear-gradient(140deg,var(--acc),var(--acc2));transition:transform .15s,opacity .15s,filter .15s}
+#send:disabled{opacity:.35;filter:grayscale(.6)}
+#send:active{transform:scale(.92)}
+#send.stop{background:var(--card2);color:var(--text);border:1px solid var(--line2)}
+.hint{max-width:760px;margin:6px auto 0;text-align:center;font-size:11.5px;color:var(--faint)}
+
+/* pages */
+.ph{padding:10px 0 18px}
+.ph h2{font-size:30px;letter-spacing:-.03em;margin:0 0 4px;font-weight:750}
+.ph p{margin:0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
+.card h3{margin:0 0 2px;font-size:16.5px;letter-spacing:-.01em}
+.card .sub{color:var(--muted);font-size:14px;margin:0 0 14px}
+.fld{display:block;margin:14px 0 0}
+.fld>span{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600;color:var(--muted);margin-bottom:7px}
+.fld>span b{color:var(--text);font-weight:600}
+.in{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;outline:none;transition:border-color .15s,box-shadow .15s}
+.in:focus{border-color:var(--accLine);box-shadow:0 0 0 4px var(--accSoft)}
+textarea.in{resize:vertical;min-height:96px;line-height:1.45}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:none;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:9px;background:linear-gradient(90deg,var(--acc) var(--p,50%),var(--line2) var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;margin-top:-9px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+input[type=range]::-moz-range-track{height:6px;border-radius:9px;background:var(--line2)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:9px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:var(--faint);margin-top:2px}
+.tg{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--line)}
+.tg:first-of-type{border-top:0}
+.tg div{flex:1}.tg small{display:block;color:var(--muted);font-size:13px;margin-top:1px}
+.sw{position:relative;width:50px;height:30px;flex:none}
+.sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:99px;background:var(--line2);transition:background .2s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .22s var(--ease);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.sw input:checked+i{background:var(--acc)}
+.sw input:checked+i::after{transform:translateX(20px)}
+.sw input:focus-visible+i{outline:2px solid var(--acc);outline-offset:2px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{flex:1;min-width:130px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:14px;font-weight:650;font-size:15px;
+  background:var(--card2);border:1px solid var(--line2);transition:transform .12s,filter .15s,background .15s}
+.btn svg{width:17px;height:17px}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.5;pointer-events:none}
+.btn.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--accInk);border:0}
+.btn.dng{color:var(--err);border-color:color-mix(in srgb,var(--err) 35%,transparent);background:transparent}
+.btn.sm{flex:0 0 auto;min-width:0;padding:10px 14px;font-size:14px}
+.model{display:flex;align-items:center;gap:12px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.model div{flex:1;min-width:0}.model b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.model small{color:var(--muted);font-size:13px}
+details summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:600;list-style:none;padding-top:14px;border-top:1px solid var(--line);margin-top:4px}
+details summary::before{content:"+ ";color:var(--acc)}
+details[open] summary::before{content:"– "}
+.ver{text-align:center;color:var(--faint);font-size:12px;padding:8px 0 20px}
+
+/* memory */
+.mtools{display:flex;gap:10px;position:sticky;top:0;z-index:2;padding:4px 0 10px;background:var(--bg)}
+.search{flex:1;position:relative}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--faint);width:18px;height:18px}
+.search .in{padding-left:42px;border-radius:999px}
+.kinds{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.kinds::-webkit-scrollbar{display:none}
+.kd{white-space:nowrap;font-size:13.5px;font-weight:600;color:var(--muted);padding:7px 13px;border-radius:999px;border:1px solid var(--line);transition:all .15s}
+.kd.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.mem{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 12px 12px 16px;margin-bottom:10px;animation:min .25s var(--ease)}
+.mem .t{flex:1;min-width:0}
+.mem .tx{font-size:15.5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.mem .in2{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-size:12.5px;color:var(--faint)}
+.kb{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:999px;color:var(--acc);background:var(--accSoft)}
+.kb.correction{color:var(--err);background:color-mix(in srgb,var(--err) 12%,transparent)}
+.kb.knowledge{color:var(--info);background:color-mix(in srgb,var(--info) 12%,transparent)}
+.kb.preference{color:var(--warn);background:color-mix(in srgb,var(--warn) 13%,transparent)}
+.mem .x{color:var(--faint);align-self:flex-start;width:34px;height:34px;border-radius:10px;display:grid;place-items:center}
+.mem .x:hover{color:var(--err);background:var(--card2)}
+.mem .x svg{width:17px;height:17px}
+.empty{text-align:center;color:var(--muted);padding:48px 16px}
+.empty .eb{width:56px;height:56px;border-radius:18px;margin:0 auto 14px;display:grid;place-items:center;background:var(--accSoft);color:var(--acc)}
+.empty b{display:block;color:var(--text);font-size:18px;margin-bottom:4px}
+.skel{height:74px;border-radius:18px;margin-bottom:10px;background:linear-gradient(90deg,var(--card) 30%,var(--card2) 50%,var(--card) 70%);background-size:300% 100%;animation:sh 1.3s infinite}
+@keyframes sh{to{background-position:-150% 0}}
+
+/* sheet + toast */
+.sheetBg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);backdrop-filter:blur(3px);display:flex;align-items:flex-end;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .22s}
+.sheetBg.on{opacity:1;pointer-events:auto}
+.sheet{width:100%;max-width:520px;background:var(--card);border:1px solid var(--line2);border-bottom:0;border-radius:26px 26px 0 0;
+  padding:10px 18px calc(18px + var(--sb));transform:translateY(100%);transition:transform .3s var(--ease);max-height:88dvh;overflow-y:auto}
+.sheetBg.on .sheet{transform:none}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line2);margin:0 auto 14px}
+.sheet h3{margin:0 0 4px;font-size:20px;letter-spacing:-.02em}
+.sheet p{margin:0 0 14px;color:var(--muted);font-size:14.5px}
+.sheet ul{margin:0;padding:0;list-style:none}
+.sheet li{padding:11px 0;border-top:1px solid var(--line);font-size:15px}
+@media (min-width:700px){.sheetBg{align-items:center}.sheet{border-radius:26px;border-bottom:1px solid var(--line2);padding-bottom:20px}}
+.toasts{position:fixed;left:0;right:0;top:calc(10px + var(--st));z-index:80;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 14px}
+.toast{display:flex;align-items:center;gap:10px;max-width:440px;background:var(--card2);border:1px solid var(--line2);color:var(--text);border-radius:16px;
+  padding:11px 15px;font-size:14.5px;box-shadow:var(--shadow);animation:tin .3s var(--ease);pointer-events:auto}
+.toast.err{border-color:color-mix(in srgb,var(--err) 45%,transparent)}
+.toast.err .d{background:var(--err)}
+.toast .d{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.toast.out{opacity:0;transform:translateY(-8px);transition:all .25s}
+@keyframes tin{from{opacity:0;transform:translateY(-12px) scale(.97)}to{opacity:1;transform:none}}
+
+@media (min-width:960px){
+  aside{position:static;transform:none;box-shadow:none;width:290px;flex:none}
+  .scrim,#menuBtn{display:none}
+  header{padding-left:22px;padding-right:22px}
+  .who{justify-content:flex-start}
+  .chips{grid-template-columns:repeat(4,1fr)}
+  .wrap{padding-left:28px;padding-right:28px}
+}
+@media (max-width:360px){.chips{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h16"/></symbol>
+  <symbol id="i-new" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1Z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h0a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-good" viewBox="0 0 24 24"><path d="M7 10v11M15 5.9 14 10h5.8a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 18.4 21H7V10l4-8a3 3 0 0 1 4 3.9Z"/></symbol>
+  <symbol id="i-fix" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-ul" viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></symbol>
+</svg>
 
-<header>
-  <div class="logo">✳</div>
-  <div class="brand" id="brand">My Assistant</div>
-  <div class="pill"><span class="dot" id="aiDot"></span><span id="aiText">checking…</span></div>
-</header>
-
-<nav>
-  <button id="tabChat" class="on">Chat</button>
-  <button id="tabMem">Memory <span class="cnt" id="memCount">0</span></button>
-  <button id="tabTrain">Train</button>
-  <button id="tabSet">Settings</button>
-</nav>
-
-<main id="paneChat">
-  <div id="chatBar">
-    <select id="chatSelect" aria-label="Chats"></select>
-    <button id="newChat">＋ New</button>
-  </div>
-  <div id="chat"></div>
-</main>
-
-<main id="paneMem">
-  <div class="toolbar">
-    <input id="memSearch" placeholder="Search memories…" autocomplete="off">
-    <button class="btn" id="memAdd">＋</button>
-  </div>
-  <div class="card" id="memList" style="padding:0 14px"></div>
-</main>
-
-<main id="paneTrain">
-  <div class="card">
-    <h2>Train the model itself</h2>
-    <p class="sub">Datasets, training runs, live loss charts, checkpoints and tests for your own weights.</p>
-    <div class="row"><a class="btn primary" href="/train" style="text-align:center;text-decoration:none">Open Training dashboard</a></div>
-  </div>
-  <div class="card">
-    <h2>Teach it</h2>
-    <p class="sub">Paste writing, notes or documents. It becomes long-term knowledge that Chat uses immediately.</p>
-    <textarea id="trainText" rows="8" placeholder="Paste anything you want it to know…"></textarea>
-    <div class="row">
-      <button class="btn primary" id="learnBtn">Save to knowledge</button>
-      <button class="btn" id="learnFileBtn">From file</button>
-      <input type="file" id="learnFile" accept=".txt,.md,.json,.jsonl" hidden>
+<div class="app">
+  <div class="scrim" id="scrim"></div>
+  <aside id="drawer" aria-label="Navigation">
+    <div class="dHead"><div class="av" id="dAv">Y</div><b id="dName">My Assistant</b></div>
+    <div class="navs">
+      <button class="nav on" data-v="chat"><svg><use href="#i-chat"/></svg>Chat</button>
+      <button class="nav" data-v="mem"><svg><use href="#i-brain"/></svg>Memory<span class="n" id="memCount"></span></button>
+      <button class="nav" data-v="set"><svg><use href="#i-gear"/></svg>Settings</button>
     </div>
-    <div class="status" id="learnStatus"></div>
-  </div>
-  <div class="card">
-    <h2>What it knows</h2>
-    <div class="kv" id="trainStats"><span>Memories</span><span>—</span><span>Chats</span><span>—</span><span>Messages</span><span>—</span></div>
-    <p class="note">Everything saved here is shared with Chat and grows automatically as you talk. There is no separate hidden database.</p>
-  </div>
-</main>
+    <div class="secT">Recent<button id="dNew">New chat</button></div>
+    <div id="history"></div>
+  </aside>
 
-<main id="paneSet">
-  <div class="card">
-    <h2>Your model</h2>
-    <p class="sub">Answers come from your own trained weights. No outside AI. <a href="/train" style="color:#c9b3ff">Open the Training dashboard →</a></p>
-    <div class="status" id="modelInfo"></div>
-    <label for="sTemp">Creativity (temperature, 0 = most predictable)</label>
-    <input id="sTemp" type="number" step="0.1" min="0" max="2">
-    <label for="sMax">Max answer length (tokens)</label>
-    <input id="sMax" type="number" min="10" max="1000">
-    <label for="sName">Assistant name</label>
-    <input id="sName" placeholder="My Assistant">
-    <label for="sPersona">Personality</label>
-    <textarea id="sPersona" rows="3"></textarea>
-    <div class="row">
-      <button class="btn primary" id="saveSet">Save</button>
-      <button class="btn" id="testAi">Test model</button>
-    </div>
-    <div class="status" id="setStatus"></div>
-  </div>
+  <div class="col">
+    <header>
+      <button class="ib" id="menuBtn" aria-label="Open menu"><svg><use href="#i-menu"/></svg></button>
+      <div class="who">
+        <div class="av" id="hAv">Y</div>
+        <div class="whoT"><b id="brand">My Assistant</b><span class="stat"><span class="dot" id="dot"></span><span id="statTxt">Connecting…</span></span></div>
+      </div>
+      <button class="ib" id="newBtn" aria-label="New chat"><svg><use href="#i-new"/></svg></button>
+    </header>
 
-  <div class="card">
-    <h2>Learning</h2>
-    <div class="switch"><span>Learn facts from chats</span><input type="checkbox" id="autoLearn"></div>
-    <div class="switch"><span>Quote memories when untrained</span><input type="checkbox" id="offline"></div>
-    <label for="sK">Memories recalled per message</label>
-    <input id="sK" type="number" min="1" max="20">
-    <div class="row"><button class="btn primary" id="saveLearn">Save learning settings</button></div>
-    <div class="status" id="learnSetStatus"></div>
-  </div>
+    <section class="view on" id="v-chat">
+      <div class="scroll" id="chatScroll"><div class="wrap" id="thread"></div></div>
+      <button class="jump" id="jump" aria-label="Scroll to latest"><svg><use href="#i-down"/></svg></button>
+      <div class="composer">
+        <div class="cbox">
+          <textarea id="input" rows="1" placeholder="Message your model…" autocomplete="off" enterkeyhint="send"></textarea>
+          <button id="send" aria-label="Send" disabled><svg><use href="#i-up"/></svg></button>
+        </div>
+        <div class="hint">Runs on your own model. It remembers what matters as you talk.</div>
+      </div>
+    </section>
 
-  <div class="card">
-    <h2>Backup</h2>
-    <p class="sub">Everything: memories, chats, settings. Keep a copy somewhere safe.</p>
-    <div class="row">
-      <button class="btn primary" id="exportBtn">Export backup</button>
-      <button class="btn" id="importBtn">Import backup</button>
-      <input type="file" id="importFile" accept=".json" hidden>
-    </div>
-    <div class="status" id="backupStatus"></div>
-  </div>
+    <section class="view" id="v-mem">
+      <div class="scroll"><div class="wrap">
+        <div class="ph"><h2>Memory</h2><p id="memSub">What your model knows about you.</p></div>
+        <div class="mtools">
+          <label class="search"><svg><use href="#i-search"/></svg><input class="in" id="memSearch" type="search" placeholder="Search memories" autocomplete="off"></label>
+          <button class="btn pri sm" id="memAdd"><svg><use href="#i-plus"/></svg>Add</button>
+        </div>
+        <div class="kinds" id="kinds"></div>
+        <div id="memList"></div>
+      </div></div>
+    </section>
 
-  <div class="card">
-    <h2>Danger zone</h2>
-    <p class="sub">Deletes the database: all memories, chats and feedback. Cannot be undone.</p>
-    <button class="btn danger" id="wipe">Delete everything</button>
-    <div class="status" id="wipeStatus"></div>
-  </div>
-  <p class="note" id="dbNote"></p>
-</main>
+    <section class="view" id="v-set">
+      <div class="scroll"><div class="wrap">
+        <div class="ph"><h2>Settings</h2><p>Shape how your model sounds and what it keeps.</p></div>
 
-<footer id="composer">
-  <input id="input" placeholder="Message…" autocomplete="off">
-  <button id="send">➤</button>
-</footer>
+        <div class="card">
+          <div class="model"><span class="dot" id="mDot"></span><div><b id="mName">Checking model…</b><small id="mSub"></small></div>
+            <button class="btn sm" id="testAi">Test</button></div>
+          <label class="fld"><span>Name</span><input class="in" id="sName" placeholder="My Assistant" maxlength="60"></label>
+          <label class="fld"><span>Personality</span><textarea class="in" id="sPersona" rows="4" placeholder="How should it talk to you?"></textarea></label>
+          <label class="fld"><span>Creativity <b id="tempV">0.8</b></span><input type="range" id="sTemp" min="0" max="2" step="0.1"></label>
+          <div class="scale"><span>Focused</span><span>Balanced</span><span>Wild</span></div>
+          <label class="fld"><span>Max reply length <b id="maxV">200 tokens</b></span><input type="range" id="sMax" min="20" max="1000" step="10"></label>
+          <div class="scale"><span>Short</span><span>Long</span></div>
+        </div>
 
-<div class="backdrop" id="sheetBg">
-  <div class="sheet">
-    <h3 id="sheetTitle">Better answer</h3>
-    <p id="sheetHelp">Tell it what it got wrong. This is saved as a correction it will remember.</p>
-    <textarea id="sheetText" placeholder="Actually, …"></textarea>
-    <div class="row">
-      <button class="btn ghost" id="sheetCancel">Cancel</button>
-      <button class="btn primary" id="sheetSave">Remember correction</button>
-    </div>
-    <div class="status" id="sheetStatus"></div>
+        <div class="card">
+          <h3>Learning</h3>
+          <p class="sub">How it picks things up from your conversations.</p>
+          <div class="tg"><div>Remember from chats<small>Saves facts and preferences you mention.</small></div><label class="sw"><input type="checkbox" id="autoLearn"><i></i></label></div>
+          <details><summary>Advanced</summary>
+            <div class="tg"><div>Answer from memory when no model<small>Quote saved memories if there's no active checkpoint.</small></div><label class="sw"><input type="checkbox" id="offline"><i></i></label></div>
+            <label class="fld"><span>Memories recalled per message <b id="kV">6</b></span><input type="range" id="sK" min="1" max="20" step="1"></label>
+          </details>
+          <div class="btns"><button class="btn pri" id="saveSet">Save changes</button></div>
+        </div>
+
+        <div class="card">
+          <h3>Backup</h3>
+          <p class="sub">Memories, chats and settings in one file.</p>
+          <div class="btns" style="margin-top:0">
+            <button class="btn" id="exportBtn"><svg><use href="#i-dl"/></svg>Export</button>
+            <button class="btn" id="importBtn"><svg><use href="#i-ul"/></svg>Import</button>
+            <input type="file" id="importFile" accept=".json,application/json" hidden>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Start fresh</h3>
+          <p class="sub">Deletes all memories, chats and feedback. This can't be undone.</p>
+          <button class="btn dng" id="wipe" style="width:100%">Delete everything</button>
+        </div>
+        <div class="ver" id="statsLine"></div>
+      </div></div>
+    </section>
   </div>
 </div>
 
+<div class="sheetBg" id="sheetBg"><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
+<div class="toasts" id="toasts"></div>
+
 <script>
 (() => {
+  'use strict';
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-  const state = { chatId: null, chats: [], busy: false, ctrl: null, mems: [], feedbackMsg: null };
+  const icon = n => `<svg><use href="#i-${n}"/></svg>`;
+  const S = { chatId: null, chats: [], msgs: [], busy: false, ctrl: null, mems: [], memCache: null, kind: '', settings: {}, name: 'My Assistant', view: 'chat' };
 
   async function api(path, opts = {}) {
     const r = await fetch(path, {
-      headers: { 'Content-Type': 'application/json' },
-      ...opts,
+      headers: { 'Content-Type': 'application/json' }, ...opts,
       body: opts.body && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : opts.body
     });
     const txt = await r.text();
@@ -268,156 +400,294 @@
     return data;
   }
 
-  /* ---------------- tabs ---------------- */
-  const panes = { chat: 'paneChat', mem: 'paneMem', train: 'paneTrain', set: 'paneSet' };
-  function showTab(which) {
-    for (const [k, id] of Object.entries(panes)) $('#' + id).classList.toggle('on', k === which);
-    for (const k of Object.keys(panes)) $('#tab' + k[0].toUpperCase() + k.slice(1)).classList.toggle('on', k === which);
-    $('#composer').classList.toggle('on', which === 'chat');
-    if (which === 'chat') { renderChat(); setTimeout(() => $('#input').focus(), 40); }
-    if (which === 'mem') loadMemories();
-    if (which === 'train' || which === 'set') loadStats();
-    if (which === 'set') loadSettings();
+  /* ---------- toast + sheet ---------- */
+  function toast(msg, err) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (err ? ' err' : '');
+    t.innerHTML = '<span class="d"></span><span></span>';
+    t.lastChild.textContent = msg;
+    $('#toasts').appendChild(t);
+    setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 260); }, err ? 4200 : 2400);
   }
-  $('#tabChat').onclick = () => showTab('chat');
-  $('#tabMem').onclick = () => showTab('mem');
-  $('#tabTrain').onclick = () => showTab('train');
-  $('#tabSet').onclick = () => showTab('set');
+  function openSheet(html, focusSel) {
+    $('#sheet').innerHTML = '<div class="grab"></div>' + html;
+    $('#sheetBg').classList.add('on');
+    if (focusSel) setTimeout(() => { const f = $('#sheet ' + focusSel); f && f.focus(); }, 280);
+  }
+  const closeSheet = () => $('#sheetBg').classList.remove('on');
+  $('#sheetBg').addEventListener('click', e => { if (e.target.id === 'sheetBg' || e.target.closest('[data-close]')) closeSheet(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); drawer(false); } });
+  function confirmSheet(title, text, okLabel, danger) {
+    return new Promise(res => {
+      openSheet(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="btns"><button class="btn" data-close>Cancel</button>
+        <button class="btn ${danger ? 'dng' : 'pri'}" id="cOk">${esc(okLabel)}</button></div>`);
+      const done = v => { closeSheet(); res(v); };
+      $('#cOk').onclick = () => done(true);
+      $('#sheet').querySelector('[data-close]').onclick = () => done(false);
+    });
+  }
 
-  /* ---------------- header ---------------- */
+  /* ---------- navigation ---------- */
+  function drawer(on) {
+    $('#drawer').classList.toggle('on', on);
+    $('#scrim').classList.toggle('on', on);
+  }
+  $('#menuBtn').onclick = () => drawer(true);
+  $('#scrim').onclick = () => drawer(false);
+  document.querySelectorAll('.nav').forEach(b => b.onclick = () => { show(b.dataset.v); drawer(false); });
+  function show(v) {
+    S.view = v;
+    document.querySelectorAll('.view').forEach(el => el.classList.toggle('on', el.id === 'v-' + v));
+    document.querySelectorAll('.nav').forEach(el => el.classList.toggle('on', el.dataset.v === v));
+    $('#newBtn').style.visibility = v === 'chat' ? 'visible' : 'hidden';
+    if (v === 'mem') loadMemories();
+    if (v === 'set') loadSettings();
+    if (v === 'chat') { renderHistory(); scrollEnd(true); }
+  }
+
+  /* ---------- header / status ---------- */
+  function setName(n) {
+    S.name = n || 'My Assistant';
+    const ini = (S.name.trim()[0] || 'Y').toUpperCase();
+    $('#brand').textContent = S.name; $('#dName').textContent = S.name;
+    $('#hAv').textContent = ini; $('#dAv').textContent = ini;
+    document.title = S.name;
+    const h = $('#heroName'); if (h) h.textContent = S.name;
+  }
   async function loadHealth() {
+    let cls = 'err', txt = 'Offline';
     try {
       const h = await api('/api/health');
-      $('#aiDot').className = 'dot ' + (h.ai.configured ? 'on' : 'off');
-      $('#aiText').textContent = h.training ? 'training…' : (h.ai.configured ? h.ai.model : 'untrained');
-      $('#aiText').title = 'Your own model';
-    } catch {
-      $('#aiDot').className = 'dot off';
-      $('#aiText').textContent = 'offline';
-    }
+      S.health = h;
+      if (h.training) { cls = 'busy'; txt = 'Updating model…'; }
+      else if (h.ai && h.ai.configured) { cls = 'ok'; txt = 'Online · ' + (h.ai.model || 'your model'); }
+      else { cls = 'warn'; txt = 'No model yet'; }
+    } catch { S.health = null; }
+    $('#dot').className = 'dot ' + cls; $('#statTxt').textContent = txt;
+    $('#mDot').className = 'dot ' + cls;
+    const h = S.health;
+    $('#mName').textContent = h ? (h.ai.configured ? (h.ai.model || 'Your model') : 'No active model') : 'Server offline';
+    $('#mSub').textContent = h ? (h.training ? 'A new version is being prepared' : (h.ai.configured ? 'Running on your own weights' : 'Replies need an active checkpoint')) : 'Check that the server is running';
+    const live = $('#heroLive'); if (live) live.innerHTML = `<span class="dot ${cls}"></span>${esc(txt)}`;
   }
   async function loadStats() {
     try {
       const s = await api('/api/stats');
-      $('#memCount').textContent = s.memories;
-      $('#trainStats').innerHTML =
-        `<span>Memories</span><span>${s.memories}</span>` +
-        `<span>Chats</span><span>${s.chats}</span>` +
-        `<span>Messages</span><span>${s.messages}</span>` +
-        `<span>Corrections</span><span>${(s.kinds && s.kinds.correction) || 0}</span>`;
+      S.stats = s;
+      $('#memCount').textContent = s.memories || '';
+      $('#statsLine').textContent = `${s.memories} memories · ${s.chats} chats · ${s.messages} messages`;
+      renderKinds();
     } catch {}
   }
   async function loadBrand() {
-    try { const s = await api('/api/settings'); $('#brand').textContent = s.name || 'My Assistant'; } catch {}
+    try { S.settings = await api('/api/settings'); setName(S.settings.name); } catch {}
   }
 
-  /* ---------------- chat ---------------- */
-  async function loadChats() {
-    state.chats = await api('/api/chats');
-    const sel = $('#chatSelect');
-    sel.innerHTML = '<option value="">New conversation</option>' +
-      state.chats.map(c => `<option value="${c.id}">${esc(c.title || 'Untitled')} (${c.n})</option>`).join('');
-    if (state.chatId) sel.value = String(state.chatId);
+  /* ---------- markdown-lite ---------- */
+  function inline(s) {
+    return s.replace(/`([^`\n]+)`/g, '<code>$1</code>')
+            .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
   }
-
-  function bubbleEl(role, text = '') {
-    const m = document.createElement('div');
-    m.className = 'msg ' + role + (role === 'ai' ? ' has-meta' : '');
-    const wrap = document.createElement('div');
-    wrap.className = 'wrap';
-    const b = document.createElement('div');
-    b.className = 'bubble';
-    b.textContent = text;
-    wrap.appendChild(b);
-    m.appendChild(wrap);
-    return { m, b, wrap };
-  }
-
-  function metaRow(msg) {
-    const el = document.createElement('div');
-    el.className = 'meta';
-    const used = JSON.parse(msg.used_memories || '[]');
-    if (used.length) {
-      const chip = document.createElement('span');
-      chip.className = 'memchip';
-      chip.textContent = `recalled ${used.length} memor${used.length === 1 ? 'y' : 'ies'}`;
-      chip.title = 'The model saw these when it answered';
-      chip.onclick = () => openMemoriesUsed(msg.id, used);
-      el.appendChild(chip);
-    }
-    ['👍', '👎'].forEach((sym, i) => {
-      const b = document.createElement('button');
-      b.textContent = sym;
-      b.onclick = () => sendFeedback(msg.id, i ? -1 : 1);
-      el.appendChild(b);
+  function md(src) {
+    const parts = String(src || '').split(/```/);
+    let out = '';
+    parts.forEach((p, i) => {
+      if (i % 2) { out += '<pre><code>' + esc(p.replace(/^[\w-]*\n/, '')) + '</code></pre>'; return; }
+      p.split(/\n{2,}/).forEach(para => {
+        if (para.trim()) out += '<p>' + inline(esc(para.trim())).replace(/\n/g, '<br>') + '</p>';
+      });
     });
-    return el;
+    return out;
+  }
+  function friendlyErr(e) {
+    e = String(e || '');
+    if (/isn't trained yet|not trained|no trained checkpoint/i.test(e)) return "Your model isn't ready yet, so it can't reply. Once a checkpoint is active, answers will show up here.";
+    if (/Failed to fetch|NetworkError|Load failed/i.test(e)) return "Couldn't reach your server. Check that it's running and try again.";
+    return e;
   }
 
-  function renderChat() {
-    const box = $('#chat');
-    box.innerHTML = '';
-    if (!state.chats.length && !state.lastMessages) {
-      box.innerHTML = `<div class="empty"><div class="big">✳</div><b>${esc($('#brand').textContent)}</b>
-        Talk normally. It remembers what you teach it, and saves facts on its own.</div>`;
+  /* ---------- chat history ---------- */
+  async function loadChats() {
+    try { S.chats = await api('/api/chats'); } catch { S.chats = []; }
+    renderHistory();
+  }
+  function renderHistory() {
+    const box = $('#history');
+    if (!S.chats.length) { box.innerHTML = '<div class="hEmpty">Your conversations will show up here.</div>'; return; }
+    box.innerHTML = S.chats.map(c => `<div class="hi${c.id === S.chatId ? ' on' : ''}" data-id="${c.id}" role="button" tabindex="0">
+      <span class="tt">${esc(c.title || 'Untitled')}</span><span class="ct">${c.n}</span>
+      <button class="del" aria-label="Delete chat">${icon('x')}</button></div>`).join('');
+  }
+  $('#history').addEventListener('click', async e => {
+    const row = e.target.closest('.hi'); if (!row) return;
+    const id = Number(row.dataset.id);
+    if (e.target.closest('.del')) {
+      if (!await confirmSheet('Delete this chat?', 'Messages in it will be removed. Memories it created stay.', 'Delete', true)) return;
+      try { await api('/api/chats/' + id, { method: 'DELETE' }); if (id === S.chatId) newChat(); await loadChats(); loadStats(); toast('Chat deleted'); }
+      catch (err) { toast(err.message, true); }
       return;
     }
-    for (const msg of (state.lastMessages || [])) {
-      const isAi = msg.role !== 'user';
-      const { m, b, wrap } = bubbleEl(isAi ? 'ai' : 'user');
-      b.textContent = msg.text;
-      if (isAi) wrap.appendChild(metaRow(msg));
-      box.appendChild(m);
-    }
-    box.scrollTop = box.scrollHeight;
-  }
+    openChat(id); show('chat'); drawer(false);
+  });
+  $('#history').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('hi')) e.target.click(); });
 
   async function openChat(id) {
-    state.chatId = id ? Number(id) : null;
-    if (!id) { state.lastMessages = []; renderChat(); return; }
+    if (S.busy) return;
+    S.chatId = id ? Number(id) : null;
+    S.msgs = []; S.session = {};
+    if (id) { try { S.msgs = await api(`/api/chats/${id}/messages`); } catch (e) { toast(friendlyErr(e.message), true); } }
+    renderThread(); renderHistory();
+  }
+  function newChat() {
+    if (S.busy && S.ctrl) S.ctrl.abort();
+    S.chatId = null; S.msgs = []; S.session = {}; renderThread(); renderHistory(); show('chat'); drawer(false);
+    setTimeout(() => $('#input').focus(), 60);
+  }
+  $('#newBtn').onclick = newChat; $('#dNew').onclick = newChat;
+
+  /* ---------- thread rendering ---------- */
+  const SUGG = [
+    ['👋', 'What do you remember about me?'],
+    ['🗓️', 'Help me plan out my day'],
+    ['✍️', 'Write a quick message to a friend'],
+    ['💡', 'Give me one idea to try this week']
+  ];
+  function heroHTML() {
+    const mc = S.stats ? S.stats.memories : 0;
+    return `<div class="hero">
+      <div class="live" id="heroLive"><span class="dot ${($('#dot').className.split(' ')[1]) || ''}"></span>${esc($('#statTxt').textContent)}</div>
+      <h1>Hi, I'm <em id="heroName">${esc(S.name)}</em>.<br>What's on your mind?</h1>
+      <p>Your own model, with a memory that grows as you talk. Ask anything, or start with one of these.</p>
+      <div class="chips">${SUGG.map(([e, t]) => `<button class="chip" data-q="${esc(t)}"><i>${e}</i>${esc(t)}</button>`).join('')}</div>
+      <div class="feed">
+        <div class="r"><span class="ic">${icon('brain')}</span><span>${mc ? `Remembering ${mc} thing${mc === 1 ? '' : 's'} about you` : 'Ready to learn about you'}</span><small>memory</small></div>
+        <div class="r"><span class="ic">${icon('spark')}</span><span>${$('#autoLearn').checked || (S.settings.auto_learn === '1') ? 'Picks up facts as you chat' : 'Learning from chats is off'}</span><small>learning</small></div>
+      </div></div>`;
+  }
+  function renderThread() {
+    const t = $('#thread');
+    if (!S.msgs.length) { t.innerHTML = heroHTML(); return; }
+    t.innerHTML = '';
+    for (const m of S.msgs) {
+      if (m.role === 'user') t.appendChild(userEl(m.text));
+      else {
+        const a = aiEl();
+        a.body.innerHTML = md(m.text);
+        let ids = []; try { ids = JSON.parse(m.used_memories || '[]'); } catch {}
+        finishAi(a, { id: m.id, ids });
+        t.appendChild(a.el);
+      }
+    }
+    scrollEnd(true);
+  }
+  $('#thread').addEventListener('click', e => {
+    const c = e.target.closest('.chip'); if (c) { $('#input').value = c.dataset.q; autosize(); send(); }
+  });
+  function userEl(text) {
+    const el = document.createElement('div'); el.className = 'msg user';
+    const b = document.createElement('div'); b.className = 'bub'; b.textContent = text;
+    el.appendChild(b); return el;
+  }
+  function aiEl() {
+    const el = document.createElement('div'); el.className = 'msg ai';
+    el.innerHTML = '<div class="act" hidden></div><div class="body"></div><div class="foot"></div>';
+    return { el, act: el.querySelector('.act'), body: el.querySelector('.body'), foot: el.querySelector('.foot') };
+  }
+  function memChips(memories, learned) {
+    const wrap = document.createElement('div'); wrap.className = 'mems';
+    if (learned) { const s = document.createElement('span'); s.className = 'mc new'; s.textContent = `+ learned ${learned} new`; wrap.appendChild(s); }
+    if (memories && memories.length) {
+      memories.slice(0, 3).forEach(m => {
+        const b = document.createElement('button'); b.className = 'mc'; b.textContent = m.text; b.title = m.text;
+        b.onclick = () => showUsed(memories); wrap.appendChild(b);
+      });
+      if (memories.length > 3) { const b = document.createElement('button'); b.className = 'mc'; b.textContent = `+${memories.length - 3} more`; b.onclick = () => showUsed(memories); wrap.appendChild(b); }
+    }
+    return wrap;
+  }
+  function finishAi(a, { id, ids, memories, learned }) {
+    a.foot.innerHTML = '';
+    if (memories && memories.length || learned) a.foot.appendChild(memChips(memories, learned));
+    else if (ids && ids.length) {
+      const w = document.createElement('div'); w.className = 'mems';
+      const b = document.createElement('button'); b.className = 'mc';
+      b.textContent = `Used ${ids.length} memor${ids.length === 1 ? 'y' : 'ies'}`;
+      b.onclick = async () => showUsed(await memsByIds(ids));
+      w.appendChild(b); a.foot.appendChild(w);
+    }
+    if (!id) return;
+    const fb = document.createElement('div'); fb.className = 'fb';
+    fb.innerHTML = `<button class="fbb" data-a="good">${icon('good')}Good answer</button><button class="fbb" data-a="fix">${icon('fix')}Fix this</button>`;
+    fb.onclick = e => {
+      const b = e.target.closest('.fbb'); if (!b) return;
+      if (b.dataset.a === 'good') goodAnswer(id, b); else fixThis(id, b);
+    };
+    a.foot.appendChild(fb);
+  }
+  async function memsByIds(ids) {
     try {
-      state.lastMessages = await api(`/api/chats/${id}/messages`);
-      renderChat();
-    } catch (e) { state.lastMessages = []; renderChat(); }
+      if (!S.memCache) S.memCache = await api('/api/memories?limit=500');
+      const found = S.memCache.filter(m => ids.includes(m.id));
+      if (found.length < ids.length) { S.memCache = await api('/api/memories?limit=500'); return S.memCache.filter(m => ids.includes(m.id)); }
+      return found;
+    } catch { return []; }
+  }
+  function showUsed(list) {
+    openSheet(`<h3>What it remembered</h3><p>These memories were recalled for this reply.</p>
+      <ul>${list.length ? list.map(m => `<li>${esc(m.text)}</li>`).join('') : '<li>Those memories have since been deleted.</li>'}</ul>
+      <div class="btns"><button class="btn" data-close>Done</button></div>`);
   }
 
-  $('#chatSelect').onchange = e => openChat(e.target.value);
-  $('#newChat').onclick = () => { state.chatId = null; state.lastMessages = []; $('#chatSelect').value = ''; renderChat(); $('#input').focus(); };
+  /* ---------- scrolling ---------- */
+  const sc = $('#chatScroll');
+  const nearBottom = () => sc.scrollHeight - sc.scrollTop - sc.clientHeight < 120;
+  let stick = true;
+  sc.addEventListener('scroll', () => { stick = nearBottom(); $('#jump').classList.toggle('on', !stick && S.msgs.length > 0); }, { passive: true });
+  function scrollEnd(force) { if (force || stick) requestAnimationFrame(() => { sc.scrollTop = sc.scrollHeight; }); }
+  $('#jump').onclick = () => { sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' }); };
 
-  function streamChat(text) {
-    return fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, chat_id: state.chatId }),
-      signal: state.ctrl.signal
-    });
+  /* ---------- composer ---------- */
+  const inp = $('#input');
+  function autosize() { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 180) + 'px'; syncSend(); }
+  function syncSend() {
+    const b = $('#send');
+    b.disabled = !S.busy && !inp.value.trim();
+    b.classList.toggle('stop', S.busy);
+    b.innerHTML = icon(S.busy ? 'stop' : 'up');
+    b.setAttribute('aria-label', S.busy ? 'Stop' : 'Send');
   }
+  inp.addEventListener('input', autosize);
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (S.busy && S.ctrl) S.ctrl.abort(); else send(); }
+  });
+  $('#send').onclick = () => { if (S.busy && S.ctrl) S.ctrl.abort(); else send(); };
 
   async function send() {
-    const el = $('#input');
-    const text = el.value.trim();
-    if (!text || state.busy) return;
-    el.value = '';
-    state.busy = true;
-    $('#send').classList.add('stop'); $('#send').textContent = '■';
+    const text = inp.value.trim();
+    if (!text || S.busy) return;
+    inp.value = ''; autosize();
+    S.busy = true; syncSend();
+    const session = S.session = S.session || {};
+    const t = $('#thread');
+    if (!S.msgs.length) t.innerHTML = '';
+    t.appendChild(userEl(text));
+    const a = aiEl();
+    a.act.hidden = false; a.act.innerHTML = '<span class="sp"></span>Recalling what it knows…';
+    a.body.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    t.appendChild(a.el);
+    stick = true; scrollEnd(true);
 
-    if (!state.lastMessages) state.lastMessages = [];
-    if ($('#chat').querySelector('.empty')) $('#chat').innerHTML = '';
-    const u = bubbleEl('user', text);
-    $('#chat').appendChild(u.m);
-    const a = bubbleEl('ai', '');
-    a.b.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
-    $('#chat').appendChild(a.m);
-    $('#chat').scrollTop = $('#chat').scrollHeight;
-
-    state.ctrl = new AbortController();
-    let answer = '', meta = null, learned = 0, aiMsgId = null, err = null;
-
+    S.ctrl = new AbortController();
+    let answer = '', meta = null, learned = 0, aiMsgId = null, err = null, aborted = false;
     try {
-      const res = await streamChat(text);
+      const res = await fetch('/api/chat', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, chat_id: S.chatId }), signal: S.ctrl.signal
+      });
       if (!res.ok) {
-        const t = await res.text();
-        throw new Error(t || ('HTTP ' + res.status));
+        const tx = await res.text(); let m = tx;
+        try { m = JSON.parse(tx).error || tx; } catch {}
+        throw new Error(m || ('HTTP ' + res.status));
       }
       const reader = res.body.getReader();
       const dec = new TextDecoder();
@@ -434,199 +704,184 @@
           let ev; try { ev = JSON.parse(line.slice(5).trim()); } catch { continue; }
           if (ev.type === 'meta') {
             meta = ev;
-            if (!state.chatId) { state.chatId = ev.chat_id; }
+            if (!S.chatId) S.chatId = ev.chat_id;
+            const n = (ev.memories || []).length;
+            a.act.innerHTML = `<span class="sp"></span>${n ? `Recalled ${n} memor${n === 1 ? 'y' : 'ies'} · writing` : 'Writing'}…`;
           } else if (ev.type === 'delta') {
             answer += ev.text;
-            a.b.textContent = answer;
-            $('#chat').scrollTop = $('#chat').scrollHeight;
+            a.body.innerHTML = md(answer); a.body.classList.add('caret');
+            scrollEnd();
           } else if (ev.type === 'done') {
-            learned = ev.learned || 0; aiMsgId = ev.assistant_message_id; err = ev.error;
+            learned = ev.learned || 0; aiMsgId = ev.assistant_message_id; if (ev.error) err = ev.error;
           } else if (ev.type === 'error') {
             err = ev.message;
           }
         }
       }
     } catch (e) {
-      err = e.name === 'AbortError' ? null : String(e.message || e);
+      if (e.name === 'AbortError') aborted = true; else err = String(e.message || e);
     } finally {
-      state.busy = false;
-      $('#send').classList.remove('stop'); $('#send').textContent = '➤';
+      S.busy = false; S.ctrl = null; syncSend();
     }
 
-    if (!answer) answer = err ? '⚠ ' + err : '(no answer)';
-    a.b.textContent = answer;
+    a.act.hidden = true; a.body.classList.remove('caret');
+    if (answer) a.body.innerHTML = md(answer);
+    else if (err) { a.body.classList.add('err'); a.body.textContent = friendlyErr(err); }
+    else a.body.innerHTML = `<p style="color:var(--muted)">${aborted ? 'Stopped.' : 'No answer.'}</p>`;
+    if (answer && err && !aborted) toast(friendlyErr(err), true);
 
-    const msg = { id: aiMsgId, role: 'assistant', text: answer,
-                  used_memories: JSON.stringify((meta && meta.memories || []).map(m => m.id)) };
-    if (aiMsgId) a.wrap.appendChild(metaRow(msg));
-    if (learned) {
-      const chip = document.createElement('span');
-      chip.className = 'memchip';
-      chip.textContent = `learned ${learned} new memor${learned === 1 ? 'y' : 'ies'}`;
-      chip.style.cursor = 'default';
-      const metaEl = a.wrap.querySelector('.meta');
-      if (metaEl) metaEl.prepend(chip);
-    }
-    $('#chat').scrollTop = $('#chat').scrollHeight;
-
-    state.lastMessages.push({ role: 'user', text }, msg);
+    const memories = (meta && meta.memories) || [];
+    finishAi(a, { id: aiMsgId, memories, learned });
+    if (learned) { S.memCache = null; toast(`Remembered ${learned} new thing${learned === 1 ? '' : 's'}`); }
+    scrollEnd();
+    if (S.session === session) S.msgs.push({ role: 'user', text }, { id: aiMsgId, role: 'assistant', text: answer, used_memories: JSON.stringify(memories.map(m => m.id)) });
     await loadChats(); loadStats();
   }
 
-  $('#send').onclick = () => { if (state.busy && state.ctrl) state.ctrl.abort(); else send(); };
-  $('#input').addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); if (state.busy && state.ctrl) state.ctrl.abort(); else send(); }
-  });
-
-  async function sendFeedback(messageId, value) {
-    if (!messageId) return;
-    if (value > 0) { await api('/api/feedback', { method: 'POST', body: { message_id: messageId, value } }); return; }
-    state.feedbackMsg = messageId;
-    $('#sheetText').value = '';
-    $('#sheetStatus').textContent = '';
-    $('#sheetBg').classList.add('open');
-    setTimeout(() => $('#sheetText').focus(), 100);
-  }
-  $('#sheetCancel').onclick = () => $('#sheetBg').classList.remove('open');
-  $('#sheetBg').onclick = e => { if (e.target === $('#sheetBg')) $('#sheetBg').classList.remove('open'); };
-  $('#sheetSave').onclick = async () => {
-    const note = $('#sheetText').value.trim();
-    if (!note) { $('#sheetStatus').textContent = 'Write what it should remember.'; return; }
+  /* ---------- feedback ---------- */
+  async function goodAnswer(id, btn) {
     try {
-      const r = await api('/api/feedback', { method: 'POST', body: { message_id: state.feedbackMsg, value: -1, note } });
-      $('#sheetStatus').textContent = r.learned ? 'Saved as a correction — it will be used in future answers.' : 'Thanks.';
-      $('#sheetStatus').className = 'status ok';
-      setTimeout(() => $('#sheetBg').classList.remove('open'), 900);
-      loadMemories(); loadStats();
-    } catch (e) { $('#sheetStatus').className = 'status err'; $('#sheetStatus').textContent = e.message; }
-  };
-
-  async function openMemoriesUsed(messageId, ids) {
-    try {
-      const all = await api('/api/memories?limit=500');
-      const list = all.filter(m => ids.includes(m.id));
-      $('#sheetTitle').textContent = 'What it remembered';
-      $('#sheetHelp').textContent = 'These memories were retrieved for that answer.';
-      $('#sheetText').value = list.map(m => '• ' + m.text).join('\n');
-      $('#sheetSave').textContent = 'Close';
-      $('#sheetSave').onclick = () => { $('#sheetBg').classList.remove('open'); setTimeout(restoreSheet, 50); };
-      $('#sheetBg').classList.add('open');
-    } catch (e) {}
+      await api('/api/feedback', { method: 'POST', body: { message_id: id, value: 1 } });
+      btn.classList.add('done'); btn.innerHTML = icon('good') + 'Thanks';
+      toast("Noted. It'll lean this way.");
+    } catch (e) { toast(e.message, true); }
   }
-  function restoreSheet() {
-    $('#sheetTitle').textContent = 'Better answer';
-    $('#sheetHelp').textContent = 'Tell it what it got wrong. This is saved as a correction it will remember.';
-    $('#sheetSave').textContent = 'Remember correction';
-    $('#sheetSave').onclick = sheetSaveHandler;
+  function fixThis(id, btn) {
+    openSheet(`<h3>Fix this answer</h3><p>Tell it what the right answer is. It'll remember the correction next time.</p>
+      <textarea class="in" id="fixText" rows="4" placeholder="Actually, …"></textarea>
+      <div class="btns"><button class="btn" data-close>Cancel</button><button class="btn pri" id="fixSave">Save correction</button></div>`, '#fixText');
+    $('#fixSave').onclick = async () => {
+      const note = $('#fixText').value.trim();
+      if (!note) { $('#fixText').focus(); toast('Write what it should remember.', true); return; }
+      $('#fixSave').disabled = true;
+      try {
+        const r = await api('/api/feedback', { method: 'POST', body: { message_id: id, value: -1, note } });
+        closeSheet();
+        btn.classList.add('done'); btn.innerHTML = icon('fix') + 'Corrected';
+        toast(r && r.learned ? "Got it. It'll use this in future answers." : 'Thanks for the feedback.');
+        S.memCache = null; loadStats();
+      } catch (e) { $('#fixSave').disabled = false; toast(e.message, true); }
+    };
   }
 
-  /* ---------------- memory ---------------- */
-  async function loadMemories(q = '') {
+  /* ---------- memory ---------- */
+  function renderKinds() {
+    const kinds = (S.stats && S.stats.kinds) || {};
+    const keys = Object.keys(kinds).sort((x, y) => kinds[y] - kinds[x]);
+    const total = S.stats ? S.stats.memories : 0;
+    if (S.kind && !kinds[S.kind]) S.kind = '';
+    $('#kinds').innerHTML = keys.length > 1 ? [`<button class="kd${S.kind ? '' : ' on'}" data-k="">All · ${total}</button>`]
+      .concat(keys.map(k => `<button class="kd${S.kind === k ? ' on' : ''}" data-k="${esc(k)}">${esc(k[0].toUpperCase() + k.slice(1))} · ${kinds[k]}</button>`)).join('') : '';
+    $('#memSub').textContent = total ? `${total} thing${total === 1 ? '' : 's'} your model knows about you.` : 'What your model knows about you.';
+  }
+  $('#kinds').onclick = e => { const b = e.target.closest('.kd'); if (!b) return; S.kind = b.dataset.k; renderKinds(); renderMems(); };
+  let memSeq = 0;
+  async function loadMemories() {
+    const q = $('#memSearch').value.trim(), seq = ++memSeq;
+    if (!S.mems.length) $('#memList').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
     try {
-      state.mems = await api('/api/memories?limit=300' + (q ? '&q=' + encodeURIComponent(q) : ''));
-    } catch { state.mems = []; }
+      const r = await api('/api/memories?limit=300' + (q ? '&q=' + encodeURIComponent(q) : ''));
+      if (seq !== memSeq) return;
+      S.mems = r || [];
+    } catch (e) { S.mems = []; toast(friendlyErr(e.message), true); }
+    renderMems(); loadStats();
+  }
+  function niceDate(v) {
+    const m = String(v || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+    if (!m) return '';
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' });
+  }
+  function renderMems() {
+    const q = $('#memSearch').value.trim();
+    const list = S.kind ? S.mems.filter(m => m.kind === S.kind) : S.mems;
     const box = $('#memList');
-    if (!state.mems.length) {
-      box.innerHTML = '<div class="empty" style="padding:26px 6px"><b>No memories yet</b>Chat with it or add one.</div>';
+    if (!list.length) {
+      box.innerHTML = q ? `<div class="empty"><div class="eb">${icon('search')}</div><b>Nothing matches “${esc(q)}”</b>Try another word, or add it as a memory.</div>`
+        : `<div class="empty"><div class="eb">${icon('brain')}</div><b>No memories yet</b>Chat normally and it'll pick things up,<br>or add something you want it to know.</div>`;
       return;
     }
-    box.innerHTML = state.mems.map(m => `
-      <div class="mem" data-id="${m.id}">
-        <div class="t">
-          <div class="txt">${esc(m.text)}</div>
-          <div class="info">
-            <span class="kind ${esc(m.kind)}">${esc(m.kind)}</span>
-            <span>${esc(m.source)}</span>
-            <span>used ${m.uses}×</span>
-            <span>${(m.updated_at || '').slice(0, 10)}</span>
-          </div>
-        </div>
-        <button class="x" title="Delete">×</button>
-      </div>`).join('');
-    box.querySelectorAll('.mem .x').forEach(btn => {
-      btn.onclick = async e => {
-        const id = e.target.closest('.mem').dataset.id;
-        if (!confirm('Delete this memory?')) return;
-        await api('/api/memories/' + id, { method: 'DELETE' });
-        loadMemories($('#memSearch').value.trim()); loadStats();
-      };
-    });
+    box.innerHTML = list.map(m => `<div class="mem" data-id="${m.id}"><div class="t">
+      <div class="tx">${esc(m.text)}</div>
+      <div class="in2"><span class="kb ${esc(m.kind)}">${esc(m.kind)}</span><span>${esc(m.source || '')}</span>
+      ${m.uses ? `<span>used ${m.uses}×</span>` : ''}<span>${esc(niceDate(m.updated_at))}</span></div></div>
+      <button class="x" aria-label="Delete memory">${icon('trash')}</button></div>`).join('');
   }
-  let memTimer;
-  $('#memSearch').addEventListener('input', e => {
-    clearTimeout(memTimer);
-    memTimer = setTimeout(() => loadMemories(e.target.value.trim()), 250);
+  $('#memList').addEventListener('click', async e => {
+    const b = e.target.closest('.x'); if (!b) return;
+    const row = b.closest('.mem'), id = row.dataset.id;
+    if (!await confirmSheet('Forget this?', row.querySelector('.tx').textContent.slice(0, 160), 'Forget it', true)) return;
+    try {
+      await api('/api/memories/' + id, { method: 'DELETE' });
+      row.style.transition = 'opacity .2s,transform .2s'; row.style.opacity = 0; row.style.transform = 'translateX(16px)';
+      setTimeout(() => { S.mems = S.mems.filter(m => String(m.id) !== id); renderMems(); }, 200);
+      S.memCache = null; loadStats(); toast('Forgotten');
+    } catch (err) { toast(err.message, true); }
   });
-  $('#memAdd').onclick = async () => {
-    const t = prompt('What should it remember?');
-    if (!t || !t.trim()) return;
-    try { await api('/api/memories', { method: 'POST', body: { text: t.trim() } }); loadMemories(); loadStats(); }
-    catch (e) { alert(e.message); }
+  let memTimer;
+  $('#memSearch').addEventListener('input', () => { clearTimeout(memTimer); memTimer = setTimeout(loadMemories, 250); });
+  $('#memAdd').onclick = () => {
+    openSheet(`<h3>Add a memory</h3><p>Something it should always know, like a preference, a fact about you, or a longer note.</p>
+      <textarea class="in" id="memText" rows="4" placeholder="I prefer short answers in the morning."></textarea>
+      <div class="btns"><button class="btn" data-close>Cancel</button><button class="btn pri" id="memSave">Save</button></div>`, '#memText');
+    $('#memSave').onclick = async () => {
+      const text = $('#memText').value.trim();
+      if (text.length < 3) { toast('Write a little more first.', true); return; }
+      $('#memSave').disabled = true;
+      try {
+        if (text.length > 400 || text.split(/\n{2,}/).length > 2) {
+          const r = await api('/api/learn', { method: 'POST', body: { text } });
+          toast(`Saved as ${r.saved} memor${r.saved === 1 ? 'y' : 'ies'}`);
+        } else {
+          await api('/api/memories', { method: 'POST', body: { text } });
+          toast('Saved to memory');
+        }
+        closeSheet(); S.memCache = null; S.mems = []; loadMemories();
+      } catch (e) { $('#memSave').disabled = false; toast(e.message, true); }
+    };
   };
 
-  /* ---------------- train ---------------- */
-  async function learn(text) {
-    if (!text.trim()) { $('#learnStatus').textContent = 'Paste something first.'; return; }
-    $('#learnStatus').className = 'status'; $('#learnStatus').textContent = 'Saving…';
-    try {
-      const r = await api('/api/learn', { method: 'POST', body: { text } });
-      $('#learnStatus').className = 'status ok';
-      $('#learnStatus').textContent = `Saved ${r.saved} knowledge chunk${r.saved === 1 ? '' : 's'} — Chat can use ${r.saved === 1 ? 'it' : 'them'} now.`;
-      $('#trainText').value = '';
-      loadStats(); loadMemories();
-    } catch (e) { $('#learnStatus').className = 'status err'; $('#learnStatus').textContent = e.message; }
-  }
-  $('#learnBtn').onclick = () => learn($('#trainText').value);
-  $('#learnFileBtn').onclick = () => $('#learnFile').click();
-  $('#learnFile').onchange = async e => {
-    const f = e.target.files[0]; if (!f) return;
-    learn(await f.text());
-    e.target.value = '';
-  };
-
-  /* ---------------- settings ---------------- */
+  /* ---------- settings ---------- */
+  function rangeFill(el) { const p = (el.value - el.min) / (el.max - el.min) * 100; el.style.setProperty('--p', p + '%'); }
+  function bindRange(id, out, fmt) { const el = $(id); el.addEventListener('input', () => { $(out).textContent = fmt(el.value); rangeFill(el); }); }
+  bindRange('#sTemp', '#tempV', v => Number(v).toFixed(1));
+  bindRange('#sMax', '#maxV', v => v + ' tokens');
+  bindRange('#sK', '#kV', v => v);
+  function setRange(id, out, v, fmt) { const el = $(id); el.value = v; $(out).textContent = fmt(el.value); rangeFill(el); }
   async function loadSettings() {
+    loadHealth(); loadStats();
     try {
-      const s = await api('/api/settings');
-      $('#sTemp').value = s.temperature || 0.8;
-      $('#sMax').value = s.max_tokens || 200;
-      try { const h = await api('/api/health'); $('#modelInfo').textContent = h.ai.configured ? 'Active checkpoint: ' + h.ai.model : 'Not trained yet — open the Training dashboard.'; } catch {}
-      $('#sName').value = s.name || '';
-      $('#sPersona').value = s.persona || '';
+      const s = await api('/api/settings'); S.settings = s;
+      $('#sName').value = s.name || ''; $('#sPersona').value = s.persona || '';
+      setRange('#sTemp', '#tempV', s.temperature || 0.8, v => Number(v).toFixed(1));
+      setRange('#sMax', '#maxV', s.max_tokens || 200, v => v + ' tokens');
+      setRange('#sK', '#kV', s.retrieval_k || 6, v => v);
       $('#autoLearn').checked = s.auto_learn === '1';
       $('#offline').checked = s.offline_fallback === '1';
-      $('#sK').value = s.retrieval_k || 6;
-      $('#brand').textContent = s.name || 'My Assistant';
-    } catch {}
+      setName(s.name);
+    } catch (e) { toast(friendlyErr(e.message), true); }
   }
   $('#saveSet').onclick = async () => {
+    const b = $('#saveSet'); b.disabled = true;
     try {
-      const body = {
+      const s = await api('/api/settings', { method: 'POST', body: {
+        name: $('#sName').value.trim() || 'My Assistant', persona: $('#sPersona').value.trim(),
         temperature: String($('#sTemp').value || 0.8), max_tokens: String($('#sMax').value || 200),
-        name: $('#sName').value.trim() || 'My Assistant', persona: $('#sPersona').value.trim()
-      };
-      await api('/api/settings', { method: 'POST', body });
-      $('#setStatus').className = 'status ok'; $('#setStatus').textContent = 'Saved.';
-      loadHealth(); loadBrand();
-    } catch (e) { $('#setStatus').className = 'status err'; $('#setStatus').textContent = e.message; }
-  };
-  $('#testAi').onclick = async () => {
-    $('#setStatus').className = 'status'; $('#setStatus').textContent = 'Testing…';
-    try {
-      const r = await api('/api/ai/test', { method: 'POST', body: {} });
-      $('#setStatus').className = 'status ok';
-      $('#setStatus').textContent = `Model replied in ${r.ms} ms — "${String(r.reply || '').trim().slice(0, 60)}"`;
-    } catch (e) { $('#setStatus').className = 'status err'; $('#setStatus').textContent = 'Failed: ' + e.message; }
-  };
-  $('#saveLearn').onclick = async () => {
-    try {
-      await api('/api/settings', { method: 'POST', body: {
-        auto_learn: $('#autoLearn').checked ? '1' : '0',
-        offline_fallback: $('#offline').checked ? '1' : '0',
+        auto_learn: $('#autoLearn').checked ? '1' : '0', offline_fallback: $('#offline').checked ? '1' : '0',
         retrieval_k: String(Math.max(1, Math.min(20, Number($('#sK').value) || 6)))
       }});
-      $('#learnSetStatus').className = 'status ok'; $('#learnSetStatus').textContent = 'Saved.';
-    } catch (e) { $('#learnSetStatus').className = 'status err'; $('#learnSetStatus').textContent = e.message; }
+      S.settings = s || S.settings; setName(S.settings.name); loadHealth();
+      toast('Settings saved');
+    } catch (e) { toast(e.message, true); }
+    b.disabled = false;
+  };
+  $('#testAi').onclick = async () => {
+    const b = $('#testAi'); b.disabled = true; b.textContent = 'Testing…';
+    try {
+      const r = await api('/api/ai/test', { method: 'POST', body: {} });
+      toast(`Replied in ${r.ms} ms: “${String(r.reply || '').trim().slice(0, 50)}”`);
+    } catch (e) { toast(friendlyErr(e.message), true); }
+    b.disabled = false; b.textContent = 'Test';
   };
   $('#exportBtn').onclick = async () => {
     try {
@@ -635,10 +890,10 @@
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = 'your-model-backup-' + new Date().toISOString().slice(0, 10) + '.json';
-      a.click(); URL.revokeObjectURL(a.href);
-      $('#backupStatus').className = 'status ok';
-      $('#backupStatus').textContent = `Exported ${data.memories.length} memories and ${data.chats.length} chats.`;
-    } catch (e) { $('#backupStatus').className = 'status err'; $('#backupStatus').textContent = e.message; }
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast(`Exported ${data.memories.length} memories and ${data.chats.length} chats`);
+    } catch (e) { toast(e.message, true); }
   };
   $('#importBtn').onclick = () => $('#importFile').click();
   $('#importFile').onchange = async e => {
@@ -646,27 +901,27 @@
     try {
       const j = JSON.parse(await f.text());
       const r = await api('/api/import', { method: 'POST', body: j });
-      $('#backupStatus').className = 'status ok';
-      $('#backupStatus').textContent = `Imported ${r.memories} memories and ${r.chats} chats.`;
-      loadStats(); loadChats(); loadMemories();
-    } catch (e) { $('#backupStatus').className = 'status err'; $('#backupStatus').textContent = e.message; }
+      toast(`Imported ${r.memories} memories and ${r.chats} chats`);
+      S.memCache = null; S.mems = []; loadStats(); loadChats();
+    } catch (err) { toast(err instanceof SyntaxError ? "That file isn't a valid backup." : err.message, true); }
     e.target.value = '';
   };
   $('#wipe').onclick = async () => {
-    if (!confirm('Delete all memories, chats and feedback?')) return;
+    if (!await confirmSheet('Delete everything?', 'All memories, chats and feedback will be permanently removed.', 'Delete everything', true)) return;
     try {
       await api('/api/reset', { method: 'POST', body: {} });
-      state.lastMessages = []; state.chatId = null;
-      $('#wipeStatus').className = 'status ok'; $('#wipeStatus').textContent = 'Deleted.';
-      loadStats(); loadChats(); renderChat();
-    } catch (e) { $('#wipeStatus').className = 'status err'; $('#wipeStatus').textContent = e.message; }
+      S.msgs = []; S.chatId = null; S.session = {}; S.mems = []; S.memCache = null;
+      await loadChats(); await loadStats(); renderThread();
+      toast('Everything was deleted');
+    } catch (e) { toast(e.message, true); }
   };
 
-  window.sheetSaveHandler = $('#sheetSave').onclick;
-
-  /* ---------------- boot ---------------- */
-  loadHealth(); loadBrand(); loadStats(); loadChats().then(() => openChat(state.chatId));
-  renderChat(); showTab('chat');
+  /* ---------- boot ---------- */
+  syncSend();
+  renderThread();
+  Promise.all([loadBrand(), loadHealth(), loadStats(), loadChats()]).then(() => { if (!S.msgs.length && !S.busy) renderThread(); });
+  setInterval(loadHealth, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadHealth(); });
 })();
 </script>
 </body>

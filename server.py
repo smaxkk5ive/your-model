@@ -840,7 +840,7 @@ class Handler(BaseHTTPRequestHandler):
             emit({"type": "delta", "text": answer})
             emit({"type": "offline"})
         else:
-            error = "Your model isn't trained yet. Open the Training dashboard (/train) and start a run."
+            error = "Your model isn't ready yet. It's still being trained."
 
         if error:
             emit({"type": "error", "message": error})
