@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your Model</title>
+<style>
+  :root{
+    --bg:#08060d; --bg2:#0e0a17; --panel:#151020; --panel2:#1d1630;
+    --line:#2b2140; --line2:#3d2f5c; --text:#ece7f7; --muted:#968bb0;
+    --accent:#a06bff; --accent2:#7c5cff; --glow:rgba(160,107,255,.35);
+    --ok:#4ade80; --err:#ff6b8a; --warn:#fbbf24;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0;background:
+      radial-gradient(1200px 600px at 110% -10%, rgba(124,92,255,.16), transparent 60%),
+      radial-gradient(900px 500px at -20% 110%, rgba(160,107,255,.10), transparent 60%),
+      var(--bg);
+    color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  input,textarea,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);
+    border-radius:12px;padding:12px 13px;outline:none;width:100%}
+  input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(160,107,255,.12)}
+  ::placeholder{color:#6b6085}
+
+  header{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
+  .logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-weight:800;color:#fff;
+    background:linear-gradient(140deg,var(--accent),var(--accent2));box-shadow:0 6px 22px var(--glow);flex:0 0 34px}
+  .brand{font-weight:700;font-size:16px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pill{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);
+    border:1px solid var(--line);border-radius:999px;padding:5px 10px;white-space:nowrap}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+  .dot.on{background:var(--ok);box-shadow:0 0 8px rgba(74,222,128,.7)}
+  .dot.off{background:var(--warn);box-shadow:0 0 8px rgba(251,191,36,.5)}
+
+  nav{display:flex;gap:5px;padding:2px 12px 10px;border-bottom:1px solid var(--line)}
+  nav button{flex:1;padding:9px 4px;border-radius:11px;color:var(--muted);font-weight:650;font-size:13px;
+    border:1px solid transparent;display:flex;align-items:center;justify-content:center;gap:6px}
+  nav button.on{background:var(--panel2);color:#fff;border-color:var(--line2)}
+  nav button .cnt{font-size:10.5px;background:var(--panel);border:1px solid var(--line2);border-radius:999px;padding:1px 6px;color:var(--muted)}
+
+  main{flex:1;overflow-y:auto;padding:14px;display:none}
+  main.on{display:flex;flex-direction:column}
+  .card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);
+    border-radius:18px;padding:16px;margin-bottom:12px}
+  h2{margin:0 0 4px;font-size:16px}
+  .sub{color:var(--muted);font-size:12.5px;margin:0 0 12px}
+  label{display:block;font-size:12px;font-weight:650;color:#b8aed2;margin:12px 0 6px;letter-spacing:.02em}
+  .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .btn{flex:1;min-width:120px;padding:12px;border-radius:12px;border:1px solid var(--line2);
+    background:var(--panel2);font-weight:650;font-size:14px}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:0;color:#fff;
+    box-shadow:0 8px 24px rgba(124,92,255,.28)}
+  .btn.ghost{background:transparent}
+  .btn.danger{color:#ffb3c4;border-color:#4a2333}
+  .btn:active{transform:scale(.985)}
+  .btn:disabled{opacity:.5}
+  .status{font-size:12.5px;color:var(--muted);margin-top:10px;min-height:18px;overflow-wrap:anywhere}
+  .status.ok{color:var(--ok)} .status.err{color:var(--err)}
+
+  /* chat */
+  #chatBar{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+  #chatBar select{flex:1;padding:9px 11px;font-size:13px;border-radius:10px}
+  #chatBar button{padding:9px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);font-size:13px;font-weight:600;white-space:nowrap}
+  #chat{flex:1;overflow-y:auto;padding:2px 0 8px}
+  .msg{display:flex;margin-bottom:14px;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  .msg.user{justify-content:flex-end}
+  .wrap{max-width:88%}
+  .bubble{padding:11px 14px;border-radius:16px;background:var(--panel2);border:1px solid var(--line);
+    white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+  .msg.user .bubble{background:linear-gradient(160deg,#2a1f45,#241a3b);border-color:#3a2a5c;border-bottom-right-radius:5px}
+  .msg.ai .bubble{border-bottom-left-radius:5px}
+  .meta{display:flex;gap:8px;align-items:center;margin-top:5px;font-size:11px;color:var(--muted);flex-wrap:wrap}
+  .meta button{padding:2px 7px;border-radius:7px;border:1px solid transparent;color:var(--muted)}
+  .meta button:hover{background:var(--panel2);border-color:var(--line)}
+  .memchip{color:#c9b6ff;border:1px solid #34264f;border-radius:999px;padding:1px 7px;background:#1a1330}
+  .empty{margin:auto;text-align:center;color:var(--muted);font-size:14px;padding:30px 10px}
+  .empty b{display:block;color:var(--text);font-size:18px;margin-bottom:6px}
+  .empty .big{font-size:38px;margin-bottom:10px}
+  footer{display:none;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  footer.on{display:flex}
+  #input{flex:1;min-width:0;padding:12px 14px;border-radius:14px;font-size:16px}
+  #send{width:50px;height:50px;flex:0 0 50px;border-radius:14px;border:0;color:#fff;font-size:17px;
+    background:linear-gradient(140deg,var(--accent),var(--accent2));box-shadow:0 6px 20px var(--glow)}
+  #send.stop{background:#3a2030;box-shadow:none;color:#ff9dae}
+  .typing{display:inline-flex;gap:4px}
+  .typing i{width:6px;height:6px;border-radius:50%;background:#9a7bd6;animation:bounce 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+  @keyframes bounce{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+
+  /* memory list */
+  .mem{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .mem:last-child{border-bottom:0}
+  .mem .t{flex:1;min-width:0}
+  .mem .txt{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .mem .info{font-size:11px;color:var(--muted);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
+  .kind{text-transform:uppercase;letter-spacing:.06em;font-size:9.5px;padding:1px 6px;border-radius:999px;
+    border:1px solid var(--line2);color:#c2b0e6}
+  .kind.correction{color:#ffc2cf;border-color:#5a2c3d}
+  .kind.knowledge{color:#a8c8ff;border-color:#2c3d5a}
+  .kind.preference{color:#ffe0a8;border-color:#5a4a2c}
+  .mem .x{color:var(--muted);font-size:16px;padding:0 4px;align-self:flex-start}
+  .mem .x:hover{color:var(--err)}
+  .toolbar{display:flex;gap:8px;margin-bottom:10px}
+  .toolbar input{flex:1}
+  .toolbar .btn{flex:0 0 auto;min-width:auto;padding:0 14px}
+
+  .kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13px}
+  .kv span:nth-child(even){color:var(--muted)}
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;
+    border-bottom:1px solid var(--line);font-size:14px}
+  .switch:last-child{border-bottom:0}
+  .switch input{width:auto;transform:scale(1.15)}
+  .note{font-size:11.5px;color:#7a6f96;margin-top:10px;line-height:1.5}
+  .backdrop{position:fixed;inset:0;background:rgba(4,3,8,.7);backdrop-filter:blur(4px);display:none;
+    align-items:flex-end;justify-content:center;z-index:50}
+  .backdrop.open{display:flex}
+  .sheet{width:100%;max-width:560px;background:var(--panel);border:1px solid var(--line2);
+    border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+  .sheet h3{margin:0 0 4px;font-size:16px}
+  .sheet p{margin:0 0 12px;color:var(--muted);font-size:13px}
+  .sheet textarea{min-height:90px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">✳</div>
+  <div class="brand" id="brand">My Assistant</div>
+  <div class="pill"><span class="dot" id="aiDot"></span><span id="aiText">checking…</span></div>
+</header>
+
+<nav>
+  <button id="tabChat" class="on">Chat</button>
+  <button id="tabMem">Memory <span class="cnt" id="memCount">0</span></button>
+  <button id="tabTrain">Train</button>
+  <button id="tabSet">Settings</button>
+</nav>
+
+<main id="paneChat">
+  <div id="chatBar">
+    <select id="chatSelect" aria-label="Chats"></select>
+    <button id="newChat">＋ New</button>
+  </div>
+  <div id="chat"></div>
+</main>
+
+<main id="paneMem">
+  <div class="toolbar">
+    <input id="memSearch" placeholder="Search memories…" autocomplete="off">
+    <button class="btn" id="memAdd">＋</button>
+  </div>
+  <div class="card" id="memList" style="padding:0 14px"></div>
+</main>
+
+<main id="paneTrain">
+  <div class="card">
+    <h2>Teach it</h2>
+    <p class="sub">Paste writing, notes or documents. It becomes long-term knowledge that Chat uses immediately.</p>
+    <textarea id="trainText" rows="8" placeholder="Paste anything you want it to know…"></textarea>
+    <div class="row">
+      <button class="btn primary" id="learnBtn">Save to knowledge</button>
+      <button class="btn" id="learnFileBtn">From file</button>
+      <input type="file" id="learnFile" accept=".txt,.md,.json,.jsonl" hidden>
+    </div>
+    <div class="status" id="learnStatus"></div>
+  </div>
+  <div class="card">
+    <h2>What it knows</h2>
+    <div class="kv" id="trainStats"><span>Memories</span><span>—</span><span>Chats</span><span>—</span><span>Messages</span><span>—</span></div>
+    <p class="note">Everything saved here is shared with Chat and grows automatically as you talk. There is no separate hidden database.</p>
+  </div>
+</main>
+
+<main id="paneSet">
+  <div class="card">
+    <h2>AI model</h2>
+    <p class="sub">Any OpenAI-compatible endpoint. Without one, Chat can only quote memories.</p>
+    <label for="sUrl">Endpoint</label>
+    <input id="sUrl" placeholder="http://localhost:11434/v1" autocapitalize="off" spellcheck="false">
+    <label for="sModel">Model</label>
+    <input id="sModel" placeholder="llama3.2" autocapitalize="off" spellcheck="false">
+    <label for="sKey">API key (optional, stored on the server)</label>
+    <input id="sKey" type="password" placeholder="sk-…" autocomplete="off">
+    <label for="sName">Assistant name</label>
+    <input id="sName" placeholder="My Assistant">
+    <label for="sPersona">Personality</label>
+    <textarea id="sPersona" rows="3"></textarea>
+    <div class="row">
+      <button class="btn primary" id="saveSet">Save</button>
+      <button class="btn" id="testAi">Test connection</button>
+    </div>
+    <div class="status" id="setStatus"></div>
+  </div>
+
+  <div class="card">
+    <h2>Learning</h2>
+    <div class="switch"><span>Learn facts from chats</span><input type="checkbox" id="autoLearn"></div>
+    <div class="switch"><span>Quote memories when no AI</span><input type="checkbox" id="offline"></div>
+    <label for="sK">Memories recalled per message</label>
+    <input id="sK" type="number" min="1" max="20">
+    <div class="row"><button class="btn primary" id="saveLearn">Save learning settings</button></div>
+    <div class="status" id="learnSetStatus"></div>
+  </div>
+
+  <div class="card">
+    <h2>Backup</h2>
+    <p class="sub">Everything: memories, chats, settings. Keep a copy somewhere safe.</p>
+    <div class="row">
+      <button class="btn primary" id="exportBtn">Export backup</button>
+      <button class="btn" id="importBtn">Import backup</button>
+      <input type="file" id="importFile" accept=".json" hidden>
+    </div>
+    <div class="status" id="backupStatus"></div>
+  </div>
+
+  <div class="card">
+    <h2>Danger zone</h2>
+    <p class="sub">Deletes the database: all memories, chats and feedback. Cannot be undone.</p>
+    <button class="btn danger" id="wipe">Delete everything</button>
+    <div class="status" id="wipeStatus"></div>
+  </div>
+  <p class="note" id="dbNote"></p>
+</main>
+
+<footer id="composer">
+  <input id="input" placeholder="Message…" autocomplete="off">
+  <button id="send">➤</button>
+</footer>
+
+<div class="backdrop" id="sheetBg">
+  <div class="sheet">
+    <h3 id="sheetTitle">Better answer</h3>
+    <p id="sheetHelp">Tell it what it got wrong. This is saved as a correction it will remember.</p>
+    <textarea id="sheetText" placeholder="Actually, …"></textarea>
+    <div class="row">
+      <button class="btn ghost" id="sheetCancel">Cancel</button>
+      <button class="btn primary" id="sheetSave">Remember correction</button>
+    </div>
+    <div class="status" id="sheetStatus"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  const state = { chatId: null, chats: [], busy: false, ctrl: null, mems: [], feedbackMsg: null };
+
+  async function api(path, opts = {}) {
+    const r = await fetch(path, {
+      headers: { 'Content-Type': 'application/json' },
+      ...opts,
+      body: opts.body && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : opts.body
+    });
+    const txt = await r.text();
+    let data = null;
+    try { data = txt ? JSON.parse(txt) : null; } catch { data = { raw: txt }; }
+    if (!r.ok) throw new Error((data && (data.error || data.message)) || ('HTTP ' + r.status));
+    return data;
+  }
+
+  /* ---------------- tabs ---------------- */
+  const panes = { chat: 'paneChat', mem: 'paneMem', train: 'paneTrain', set: 'paneSet' };
+  function showTab(which) {
+    for (const [k, id] of Object.entries(panes)) $('#' + id).classList.toggle('on', k === which);
+    for (const k of Object.keys(panes)) $('#tab' + k[0].toUpperCase() + k.slice(1)).classList.toggle('on', k === which);
+    $('#composer').classList.toggle('on', which === 'chat');
+    if (which === 'chat') { renderChat(); setTimeout(() => $('#input').focus(), 40); }
+    if (which === 'mem') loadMemories();
+    if (which === 'train' || which === 'set') loadStats();
+    if (which === 'set') loadSettings();
+  }
+  $('#tabChat').onclick = () => showTab('chat');
+  $('#tabMem').onclick = () => showTab('mem');
+  $('#tabTrain').onclick = () => showTab('train');
+  $('#tabSet').onclick = () => showTab('set');
+
+  /* ---------------- header ---------------- */
+  async function loadHealth() {
+    try {
+      const h = await api('/api/health');
+      $('#aiDot').className = 'dot ' + (h.ai.configured ? 'on' : 'off');
+      $('#aiText').textContent = h.ai.configured ? h.ai.model : 'no AI';
+      $('#aiText').title = h.ai.configured ? h.ai.base_url : 'Set an endpoint in Settings';
+    } catch {
+      $('#aiDot').className = 'dot off';
+      $('#aiText').textContent = 'offline';
+    }
+  }
+  async function loadStats() {
+    try {
+      const s = await api('/api/stats');
+      $('#memCount').textContent = s.memories;
+      $('#trainStats').innerHTML =
+        `<span>Memories</span><span>${s.memories}</span>` +
+        `<span>Chats</span><span>${s.chats}</span>` +
+        `<span>Messages</span><span>${s.messages}</span>` +
+        `<span>Corrections</span><span>${(s.kinds && s.kinds.correction) || 0}</span>`;
+    } catch {}
+  }
+  async function loadBrand() {
+    try { const s = await api('/api/settings'); $('#brand').textContent = s.name || 'My Assistant'; } catch {}
+  }
+
+  /* ---------------- chat ---------------- */
+  async function loadChats() {
+    state.chats = await api('/api/chats');
+    const sel = $('#chatSelect');
+    sel.innerHTML = '<option value="">New conversation</option>' +
+      state.chats.map(c => `<option value="${c.id}">${esc(c.title || 'Untitled')} (${c.n})</option>`).join('');
+    if (state.chatId) sel.value = String(state.chatId);
+  }
+
+  function bubbleEl(role, text = '') {
+    const m = document.createElement('div');
+    m.className = 'msg ' + role + (role === 'ai' ? ' has-meta' : '');
+    const wrap = document.createElement('div');
+    wrap.className = 'wrap';
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    b.textContent = text;
+    wrap.appendChild(b);
+    m.appendChild(wrap);
+    return { m, b, wrap };
+  }
+
+  function metaRow(msg) {
+    const el = document.createElement('div');
+    el.className = 'meta';
+    const used = JSON.parse(msg.used_memories || '[]');
+    if (used.length) {
+      const chip = document.createElement('span');
+      chip.className = 'memchip';
+      chip.textContent = `recalled ${used.length} memor${used.length === 1 ? 'y' : 'ies'}`;
+      chip.title = 'The model saw these when it answered';
+      chip.onclick = () => openMemoriesUsed(msg.id, used);
+      el.appendChild(chip);
+    }
+    ['👍', '👎'].forEach((sym, i) => {
+      const b = document.createElement('button');
+      b.textContent = sym;
+      b.onclick = () => sendFeedback(msg.id, i ? -1 : 1);
+      el.appendChild(b);
+    });
+    return el;
+  }
+
+  function renderChat() {
+    const box = $('#chat');
+    box.innerHTML = '';
+    if (!state.chats.length && !state.lastMessages) {
+      box.innerHTML = `<div class="empty"><div class="big">✳</div><b>${esc($('#brand').textContent)}</b>
+        Talk normally. It remembers what you teach it, and saves facts on its own.</div>`;
+      return;
+    }
+    for (const msg of (state.lastMessages || [])) {
+      const isAi = msg.role !== 'user';
+      const { m, b, wrap } = bubbleEl(isAi ? 'ai' : 'user');
+      b.textContent = msg.text;
+      if (isAi) wrap.appendChild(metaRow(msg));
+      box.appendChild(m);
+    }
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function openChat(id) {
+    state.chatId = id ? Number(id) : null;
+    if (!id) { state.lastMessages = []; renderChat(); return; }
+    try {
+      state.lastMessages = await api(`/api/chats/${id}/messages`);
+      renderChat();
+    } catch (e) { state.lastMessages = []; renderChat(); }
+  }
+
+  $('#chatSelect').onchange = e => openChat(e.target.value);
+  $('#newChat').onclick = () => { state.chatId = null; state.lastMessages = []; $('#chatSelect').value = ''; renderChat(); $('#input').focus(); };
+
+  function streamChat(text) {
+    return fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, chat_id: state.chatId }),
+      signal: state.ctrl.signal
+    });
+  }
+
+  async function send() {
+    const el = $('#input');
+    const text = el.value.trim();
+    if (!text || state.busy) return;
+    el.value = '';
+    state.busy = true;
+    $('#send').classList.add('stop'); $('#send').textContent = '■';
+
+    if (!state.lastMessages) state.lastMessages = [];
+    if ($('#chat').querySelector('.empty')) $('#chat').innerHTML = '';
+    const u = bubbleEl('user', text);
+    $('#chat').appendChild(u.m);
+    const a = bubbleEl('ai', '');
+    a.b.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    $('#chat').appendChild(a.m);
+    $('#chat').scrollTop = $('#chat').scrollHeight;
+
+    state.ctrl = new AbortController();
+    let answer = '', meta = null, learned = 0, aiMsgId = null, err = null;
+
+    try {
+      const res = await streamChat(text);
+      if (!res.ok) {
+        const t = await res.text();
+        throw new Error(t || ('HTTP ' + res.status));
+      }
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = '';
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf('\n\n')) >= 0) {
+          const block = buf.slice(0, idx); buf = buf.slice(idx + 2);
+          const line = block.split('\n').find(l => l.startsWith('data:'));
+          if (!line) continue;
+          let ev; try { ev = JSON.parse(line.slice(5).trim()); } catch { continue; }
+          if (ev.type === 'meta') {
+            meta = ev;
+            if (!state.chatId) { state.chatId = ev.chat_id; }
+          } else if (ev.type === 'delta') {
+            answer += ev.text;
+            a.b.textContent = answer;
+            $('#chat').scrollTop = $('#chat').scrollHeight;
+          } else if (ev.type === 'done') {
+            learned = ev.learned || 0; aiMsgId = ev.assistant_message_id; err = ev.error;
+          } else if (ev.type === 'error') {
+            err = ev.message;
+          }
+        }
+      }
+    } catch (e) {
+      err = e.name === 'AbortError' ? null : String(e.message || e);
+    } finally {
+      state.busy = false;
+      $('#send').classList.remove('stop'); $('#send').textContent = '➤';
+    }
+
+    if (!answer) answer = err ? '⚠ ' + err : '(no answer)';
+    a.b.textContent = answer;
+
+    const msg = { id: aiMsgId, role: 'assistant', text: answer,
+                  used_memories: JSON.stringify((meta && meta.memories || []).map(m => m.id)) };
+    if (aiMsgId) a.wrap.appendChild(metaRow(msg));
+    if (learned) {
+      const chip = document.createElement('span');
+      chip.className = 'memchip';
+      chip.textContent = `learned ${learned} new memor${learned === 1 ? 'y' : 'ies'}`;
+      chip.style.cursor = 'default';
+      const metaEl = a.wrap.querySelector('.meta');
+      if (metaEl) metaEl.prepend(chip);
+    }
+    $('#chat').scrollTop = $('#chat').scrollHeight;
+
+    state.lastMessages.push({ role: 'user', text }, msg);
+    await loadChats(); loadStats();
+  }
+
+  $('#send').onclick = () => { if (state.busy && state.ctrl) state.ctrl.abort(); else send(); };
+  $('#input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); if (state.busy && state.ctrl) state.ctrl.abort(); else send(); }
+  });
+
+  async function sendFeedback(messageId, value) {
+    if (!messageId) return;
+    if (value > 0) { await api('/api/feedback', { method: 'POST', body: { message_id: messageId, value } }); return; }
+    state.feedbackMsg = messageId;
+    $('#sheetText').value = '';
+    $('#sheetStatus').textContent = '';
+    $('#sheetBg').classList.add('open');
+    setTimeout(() => $('#sheetText').focus(), 100);
+  }
+  $('#sheetCancel').onclick = () => $('#sheetBg').classList.remove('open');
+  $('#sheetBg').onclick = e => { if (e.target === $('#sheetBg')) $('#sheetBg').classList.remove('open'); };
+  $('#sheetSave').onclick = async () => {
+    const note = $('#sheetText').value.trim();
+    if (!note) { $('#sheetStatus').textContent = 'Write what it should remember.'; return; }
+    try {
+      const r = await api('/api/feedback', { method: 'POST', body: { message_id: state.feedbackMsg, value: -1, note } });
+      $('#sheetStatus').textContent = r.learned ? 'Saved as a correction — it will be used in future answers.' : 'Thanks.';
+      $('#sheetStatus').className = 'status ok';
+      setTimeout(() => $('#sheetBg').classList.remove('open'), 900);
+      loadMemories(); loadStats();
+    } catch (e) { $('#sheetStatus').className = 'status err'; $('#sheetStatus').textContent = e.message; }
+  };
+
+  async function openMemoriesUsed(messageId, ids) {
+    try {
+      const all = await api('/api/memories?limit=500');
+      const list = all.filter(m => ids.includes(m.id));
+      $('#sheetTitle').textContent = 'What it remembered';
+      $('#sheetHelp').textContent = 'These memories were retrieved for that answer.';
+      $('#sheetText').value = list.map(m => '• ' + m.text).join('\n');
+      $('#sheetSave').textContent = 'Close';
+      $('#sheetSave').onclick = () => { $('#sheetBg').classList.remove('open'); setTimeout(restoreSheet, 50); };
+      $('#sheetBg').classList.add('open');
+    } catch (e) {}
+  }
+  function restoreSheet() {
+    $('#sheetTitle').textContent = 'Better answer';
+    $('#sheetHelp').textContent = 'Tell it what it got wrong. This is saved as a correction it will remember.';
+    $('#sheetSave').textContent = 'Remember correction';
+    $('#sheetSave').onclick = sheetSaveHandler;
+  }
+
+  /* ---------------- memory ---------------- */
+  async function loadMemories(q = '') {
+    try {
+      state.mems = await api('/api/memories?limit=300' + (q ? '&q=' + encodeURIComponent(q) : ''));
+    } catch { state.mems = []; }
+    const box = $('#memList');
+    if (!state.mems.length) {
+      box.innerHTML = '<div class="empty" style="padding:26px 6px"><b>No memories yet</b>Chat with it or add one.</div>';
+      return;
+    }
+    box.innerHTML = state.mems.map(m => `
+      <div class="mem" data-id="${m.id}">
+        <div class="t">
+          <div class="txt">${esc(m.text)}</div>
+          <div class="info">
+            <span class="kind ${esc(m.kind)}">${esc(m.kind)}</span>
+            <span>${esc(m.source)}</span>
+            <span>used ${m.uses}×</span>
+            <span>${(m.updated_at || '').slice(0, 10)}</span>
+          </div>
+        </div>
+        <button class="x" title="Delete">×</button>
+      </div>`).join('');
+    box.querySelectorAll('.mem .x').forEach(btn => {
+      btn.onclick = async e => {
+        const id = e.target.closest('.mem').dataset.id;
+        if (!confirm('Delete this memory?')) return;
+        await api('/api/memories/' + id, { method: 'DELETE' });
+        loadMemories($('#memSearch').value.trim()); loadStats();
+      };
+    });
+  }
+  let memTimer;
+  $('#memSearch').addEventListener('input', e => {
+    clearTimeout(memTimer);
+    memTimer = setTimeout(() => loadMemories(e.target.value.trim()), 250);
+  });
+  $('#memAdd').onclick = async () => {
+    const t = prompt('What should it remember?');
+    if (!t || !t.trim()) return;
+    try { await api('/api/memories', { method: 'POST', body: { text: t.trim() } }); loadMemories(); loadStats(); }
+    catch (e) { alert(e.message); }
+  };
+
+  /* ---------------- train ---------------- */
+  async function learn(text) {
+    if (!text.trim()) { $('#learnStatus').textContent = 'Paste something first.'; return; }
+    $('#learnStatus').className = 'status'; $('#learnStatus').textContent = 'Saving…';
+    try {
+      const r = await api('/api/learn', { method: 'POST', body: { text } });
+      $('#learnStatus').className = 'status ok';
+      $('#learnStatus').textContent = `Saved ${r.saved} knowledge chunk${r.saved === 1 ? '' : 's'} — Chat can use ${r.saved === 1 ? 'it' : 'them'} now.`;
+      $('#trainText').value = '';
+      loadStats(); loadMemories();
+    } catch (e) { $('#learnStatus').className = 'status err'; $('#learnStatus').textContent = e.message; }
+  }
+  $('#learnBtn').onclick = () => learn($('#trainText').value);
+  $('#learnFileBtn').onclick = () => $('#learnFile').click();
+  $('#learnFile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    learn(await f.text());
+    e.target.value = '';
+  };
+
+  /* ---------------- settings ---------------- */
+  async function loadSettings() {
+    try {
+      const s = await api('/api/settings');
+      $('#sUrl').value = s.base_url || '';
+      $('#sModel').value = s.model || '';
+      $('#sKey').value = '';
+      $('#sName').value = s.name || '';
+      $('#sPersona').value = s.persona || '';
+      $('#autoLearn').checked = s.auto_learn === '1';
+      $('#offline').checked = s.offline_fallback === '1';
+      $('#sK').value = s.retrieval_k || 6;
+      $('#brand').textContent = s.name || 'My Assistant';
+    } catch {}
+  }
+  $('#saveSet').onclick = async () => {
+    try {
+      const body = {
+        base_url: $('#sUrl').value.trim(), model: $('#sModel').value.trim(),
+        name: $('#sName').value.trim() || 'My Assistant', persona: $('#sPersona').value.trim()
+      };
+      if ($('#sKey').value.trim()) body.api_key = $('#sKey').value.trim();
+      await api('/api/settings', { method: 'POST', body });
+      $('#setStatus').className = 'status ok'; $('#setStatus').textContent = 'Saved.';
+      loadHealth(); loadBrand();
+    } catch (e) { $('#setStatus').className = 'status err'; $('#setStatus').textContent = e.message; }
+  };
+  $('#testAi').onclick = async () => {
+    $('#setStatus').className = 'status'; $('#setStatus').textContent = 'Testing…';
+    try {
+      const r = await api('/api/ai/test', { method: 'POST', body: {} });
+      $('#setStatus').className = 'status ok';
+      $('#setStatus').textContent = `Connected — ${r.ms} ms — "${String(r.reply || '').trim().slice(0, 60)}"`;
+    } catch (e) { $('#setStatus').className = 'status err'; $('#setStatus').textContent = 'Failed: ' + e.message; }
+  };
+  $('#saveLearn').onclick = async () => {
+    try {
+      await api('/api/settings', { method: 'POST', body: {
+        auto_learn: $('#autoLearn').checked ? '1' : '0',
+        offline_fallback: $('#offline').checked ? '1' : '0',
+        retrieval_k: String(Math.max(1, Math.min(20, Number($('#sK').value) || 6)))
+      }});
+      $('#learnSetStatus').className = 'status ok'; $('#learnSetStatus').textContent = 'Saved.';
+    } catch (e) { $('#learnSetStatus').className = 'status err'; $('#learnSetStatus').textContent = e.message; }
+  };
+  $('#exportBtn').onclick = async () => {
+    try {
+      const data = await api('/api/export');
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'your-model-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.click(); URL.revokeObjectURL(a.href);
+      $('#backupStatus').className = 'status ok';
+      $('#backupStatus').textContent = `Exported ${data.memories.length} memories and ${data.chats.length} chats.`;
+    } catch (e) { $('#backupStatus').className = 'status err'; $('#backupStatus').textContent = e.message; }
+  };
+  $('#importBtn').onclick = () => $('#importFile').click();
+  $('#importFile').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      const r = await api('/api/import', { method: 'POST', body: j });
+      $('#backupStatus').className = 'status ok';
+      $('#backupStatus').textContent = `Imported ${r.memories} memories and ${r.chats} chats.`;
+      loadStats(); loadChats(); loadMemories();
+    } catch (e) { $('#backupStatus').className = 'status err'; $('#backupStatus').textContent = e.message; }
+    e.target.value = '';
+  };
+  $('#wipe').onclick = async () => {
+    if (!confirm('Delete all memories, chats and feedback?')) return;
+    try {
+      await api('/api/reset', { method: 'POST', body: {} });
+      state.lastMessages = []; state.chatId = null;
+      $('#wipeStatus').className = 'status ok'; $('#wipeStatus').textContent = 'Deleted.';
+      loadStats(); loadChats(); renderChat();
+    } catch (e) { $('#wipeStatus').className = 'status err'; $('#wipeStatus').textContent = e.message; }
+  };
+
+  window.sheetSaveHandler = $('#sheetSave').onclick;
+
+  /* ---------------- boot ---------------- */
+  loadHealth(); loadBrand(); loadStats(); loadChats().then(() => openChat(state.chatId));
+  renderChat(); showTab('chat');
+})();
+</script>
+</body>
+</html>
