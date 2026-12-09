@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your Model · Training</title>
+<style>
+  :root{--bg:#08060d;--bg2:#0e0a17;--panel:#151020;--panel2:#1d1630;--line:#2b2140;--line2:#3d2f5c;
+    --text:#ece7f7;--muted:#968bb0;--accent:#a06bff;--accent2:#7c5cff;--ok:#4ade80;--err:#ff6b8a;--warn:#fbbf24}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:radial-gradient(1200px 600px at 110% -10%,rgba(124,92,255,.16),transparent 60%),var(--bg);
+    color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  input,textarea,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);
+    border-radius:11px;padding:10px 12px;outline:none;width:100%}
+  input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+  header{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 8px;position:sticky;top:0;
+    background:rgba(8,6,13,.92);backdrop-filter:blur(8px);z-index:5}
+  .logo{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#fff;
+    background:linear-gradient(140deg,var(--accent),var(--accent2))}
+  .brand{font-weight:700;flex:1}
+  a{color:#c9b3ff}
+  nav{display:flex;gap:4px;overflow-x:auto;padding:0 12px 10px;position:sticky;top:52px;background:rgba(8,6,13,.92);z-index:5}
+  nav button{padding:8px 12px;border-radius:10px;color:var(--muted);font-weight:650;font-size:13px;white-space:nowrap;border:1px solid transparent}
+  nav button.on{background:var(--panel2);color:#fff;border-color:var(--line2)}
+  main{padding:12px;max-width:900px;margin:0 auto}
+  section{display:none} section.on{display:block}
+  .card{background:linear-gradient(180deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  h2{margin:0 0 4px;font-size:16px} .sub{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+  label{display:block;font-size:12px;font-weight:650;color:#b8aed2;margin:10px 0 5px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px} @media(min-width:640px){.grid{grid-template-columns:repeat(4,1fr)}}
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px}
+  .stat b{display:block;font-size:18px} .stat span{font-size:11.5px;color:var(--muted)}
+  .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .btn{flex:1;min-width:110px;padding:11px;border-radius:11px;border:1px solid var(--line2);background:var(--panel2);font-weight:650;font-size:14px}
+  .btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:0;color:#fff}
+  .btn.danger{color:#ffb3c4;border-color:#4a2333} .btn.sm{flex:0;min-width:0;padding:6px 10px;font-size:12px}
+  .status{font-size:12.5px;color:var(--muted);margin-top:8px;min-height:16px;overflow-wrap:anywhere}
+  .status.ok{color:var(--ok)} .status.err{color:var(--err)}
+  .bar{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));width:0;transition:width .4s}
+  canvas{width:100%;height:220px;background:var(--panel2);border-radius:12px;border:1px solid var(--line)}
+  .log{font:12px/1.45 ui-monospace,Menlo,monospace;background:#0b0812;border:1px solid var(--line);border-radius:10px;
+    padding:10px;max-height:240px;overflow:auto;white-space:pre-wrap;color:#cfc6e6}
+  .item{border-top:1px solid var(--line);padding:9px 0;display:flex;gap:8px;align-items:flex-start}
+  .item:first-child{border-top:0} .item .grow{flex:1;min-width:0;overflow-wrap:anywhere}
+  .tag{font-size:10.5px;border:1px solid var(--line2);border-radius:99px;padding:1px 7px;color:var(--muted);margin-left:4px}
+  .tag.act{color:var(--ok);border-color:#1f5a35}
+  .out{white-space:pre-wrap;background:#0b0812;border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;min-height:40px}
+  .note{font-size:12.5px;color:var(--muted)} .warn{color:var(--warn)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px} td,th{border-top:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+  .tokp{display:inline-block;margin:2px;padding:2px 5px;border-radius:6px;background:var(--panel2);border:1px solid var(--line2);font:12px ui-monospace,monospace}
+</style>
+</head>
+<body>
+<header><div class="logo">Y</div><div class="brand">Your Model · Training</div><a href="/">Chat →</a></header>
+<nav id="nav">
+  <button data-s="ov" class="on">Overview</button><button data-s="ds">Datasets</button><button data-s="teach">Teach</button>
+  <button data-s="runs">Runs</button><button data-s="ck">Checkpoints</button><button data-s="test">Test</button><button data-s="tok">Tokenizer</button>
+</nav>
+<main>
+<!-- OVERVIEW -->
+<section id="s-ov" class="on">
+  <div class="card">
+    <h2>Your model</h2>
+    <p class="sub">A transformer with your own weights and tokenizer, trained only on the data below. No outside AI.</p>
+    <div class="grid" id="ovStats"></div>
+    <p class="note" id="hwNote"></p>
+  </div>
+  <div class="card">
+    <h2>Training</h2>
+    <div class="bar"><i id="prog"></i></div>
+    <div class="status" id="trStatus">Idle</div>
+    <canvas id="chart" width="900" height="300"></canvas>
+    <p class="note"><span style="color:#a06bff">■</span> training loss &nbsp; <span style="color:#4ade80">■</span> validation loss (held-out data). Lower is better; random guessing ≈ 8.3.</p>
+    <div class="log" id="log"></div>
+    <div class="row"><button class="btn danger" id="stopBtn">Stop &amp; save checkpoint</button></div>
+  </div>
+  <div class="card">
+    <h2>Start a run</h2>
+    <div class="grid">
+      <div><label>Mode</label><select id="tMode"><option value="mixed">Mixed (text + Q&amp;A)</option><option value="pretrain">Pretrain (text only)</option><option value="sft">Fine-tune (Q&amp;A only)</option></select></div>
+      <div><label>Size (new models)</label><select id="tPreset"></select></div>
+      <div><label>Steps</label><input id="tSteps" type="number" value="1000"></div>
+      <div><label>Max minutes (0 = no limit)</label><input id="tMin" type="number" value="20"></div>
+      <div><label>Learning rate</label><input id="tLr" value="0.0003"></div>
+      <div><label>Batch size</label><input id="tBatch" type="number" value="12"></div>
+      <div><label>Text share in mixed</label><input id="tMix" value="0.5"></div>
+      <div><label>Notes</label><input id="tNotes" placeholder="what this run is for"></div>
+    </div>
+    <label><input type="checkbox" id="tScratch" style="width:auto"> Start from random weights (ignore the active checkpoint)</label>
+    <label><input type="checkbox" id="tRetok" style="width:auto"> Re-learn the tokenizer (old checkpoints stop being compatible)</label>
+    <div class="row"><button class="btn primary" id="startBtn">Start training</button></div>
+    <div class="status" id="startStatus"></div>
+    <p class="note">By default a run continues from the active checkpoint, so the model keeps improving over time. Every run saves a new checkpoint.</p>
+  </div>
+</section>
+
+<!-- DATASETS -->
+<section id="s-ds">
+  <div class="card">
+    <h2>Add data</h2>
+    <p class="sub">Text teaches language and knowledge. Q&amp;A teaches it to answer like an assistant (JSONL with prompt/response, or blocks of "Q: … A: …").</p>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div><label>Name</label><input id="dName" placeholder="My notes"></div>
+      <div><label>Type</label><select id="dKind"><option value="text">Text</option><option value="sft">Q&amp;A pairs</option></select></div>
+    </div>
+    <label>From a public URL (e.g. a Project Gutenberg .txt)</label><input id="dUrl" placeholder="https://www.gutenberg.org/cache/epub/1342/pg1342.txt" autocapitalize="off">
+    <label>…or a file</label><input id="dFile" type="file" accept=".txt,.md,.jsonl,.json,.csv">
+    <label>…or paste</label><textarea id="dText" rows="5"></textarea>
+    <div class="row"><button class="btn primary" id="dAdd">Add dataset</button></div>
+    <div class="status" id="dStatus"></div>
+  </div>
+  <div class="card"><h2>Datasets</h2><div id="dList"></div></div>
+</section>
+
+<!-- TEACH -->
+<section id="s-teach">
+  <div class="card">
+    <h2>Teach an answer</h2>
+    <p class="sub">Each pair becomes supervised fine-tuning data. Thumbs-up answers and corrections from Chat land here automatically.</p>
+    <label>When I say</label><textarea id="qP" rows="2"></textarea>
+    <label>You answer</label><textarea id="qR" rows="3"></textarea>
+    <div class="row"><button class="btn primary" id="qAdd">Save example</button></div>
+    <div class="status" id="qStatus"></div>
+  </div>
+  <div class="card"><h2>Recent examples</h2><div id="qList"></div></div>
+</section>
+
+<!-- RUNS -->
+<section id="s-runs"><div class="card"><h2>Training runs</h2><div id="runList"></div></div></section>
+
+<!-- CHECKPOINTS -->
+<section id="s-ck"><div class="card"><h2>Checkpoints (model versions)</h2>
+  <p class="sub">Each is a full set of your model's weights. The active one answers in Chat and is where the next run continues from.</p>
+  <div id="ckList"></div></div></section>
+
+<!-- TEST -->
+<section id="s-test">
+  <div class="card">
+    <h2>Try the active checkpoint</h2>
+    <textarea id="xP" rows="3" placeholder="Ask something, or start a sentence in Complete mode"></textarea>
+    <div class="grid" style="grid-template-columns:1fr 1fr 1fr">
+      <div><label>Mode</label><select id="xMode"><option value="chat">Chat</option><option value="complete">Complete text</option></select></div>
+      <div><label>Temperature</label><input id="xT" value="0.8"></div>
+      <div><label>Max tokens</label><input id="xN" type="number" value="120"></div>
+    </div>
+    <div class="row"><button class="btn primary" id="xRun">Generate</button></div>
+    <div class="out" id="xOut"></div>
+  </div>
+  <div class="card">
+    <h2>Performance test</h2>
+    <p class="sub">Scores the model on your Q&amp;A examples: loss/perplexity on the reference answers, and how many words its own answers share with them.</p>
+    <div class="row"><button class="btn" id="eRun">Run test (8 examples)</button></div>
+    <div id="eOut"></div>
+  </div>
+</section>
+
+<!-- TOKENIZER -->
+<section id="s-tok"><div class="card"><h2>Tokenizer</h2><p class="sub" id="tokInfo"></p>
+  <textarea id="kT" rows="2">Hello! My favorite color is green.</textarea>
+  <div class="row"><button class="btn" id="kRun">Tokenize</button></div><div id="kOut" style="margin-top:8px"></div></div></section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(path, opts = {}) {
+  const r = await fetch(path, {headers:{'Content-Type':'application/json'}, ...opts,
+    body: opts.body && typeof opts.body !== 'string' ? JSON.stringify(opts.body) : opts.body});
+  const t = await r.text(); let d; try { d = t ? JSON.parse(t) : null } catch { d = {raw:t} }
+  if (!r.ok) throw new Error((d && d.error) || 'HTTP ' + r.status); return d;
+}
+const st = (el, msg, cls='') => { el.className = 'status ' + cls; el.textContent = msg; };
+const fmt = n => n == null ? '—' : Number(n).toLocaleString();
+const f3 = n => n == null ? '—' : Number(n).toFixed(3);
+
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === 's-' + b.dataset.s));
+  ({ds:loadDs, teach:loadQ, runs:loadRuns, ck:loadCk, tok:loadTok})[b.dataset.s]?.();
+});
+
+/* overview */
+let presetsLoaded = false;
+async function loadOv() {
+  const m = await api('/api/model');
+  const ck = m.checkpoint;
+  $('#ovStats').innerHTML = [
+    [ck ? ck.name : 'untrained', 'active checkpoint'], [ck ? fmt(ck.params) : '—', 'parameters'],
+    [ck ? f3(ck.val_loss) : '—', 'validation loss'], [m.tokenizer ? fmt(m.tokenizer.vocab_size) : '—', 'vocabulary'],
+    [fmt(m.data.text_chars), 'text characters'], [fmt(m.data.sft), 'Q&A examples'], [fmt(m.data.memories), 'memories'],
+    [m.hardware.cuda ? 'GPU' : `CPU × ${m.hardware.cpus}`, 'hardware']
+  ].map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
+  $('#hwNote').innerHTML = m.hardware.cuda ? 'GPU detected: larger sizes are practical.' :
+    '<span class="warn">CPU only.</span> Nano/micro sizes train here; small/base need a GPU machine to finish in reasonable time.';
+  if (!presetsLoaded) {
+    $('#tPreset').innerHTML = Object.entries(m.presets).map(([k, p]) =>
+      `<option value="${k}">${k}: ${p.n_layer} layers, ${p.d_model} wide, ${p.ctx} ctx</option>`).join('');
+    presetsLoaded = true;
+  }
+}
+function drawChart(logs) {
+  const c = $('#chart'), g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+  const tr = logs.filter(l => l.loss != null), va = logs.filter(l => l.val_loss != null);
+  const all = [...tr.map(l => l.loss), ...va.map(l => l.val_loss)]; if (!all.length) return;
+  const maxS = Math.max(...logs.map(l => l.step), 1), lo = Math.min(...all) * 0.95, hi = Math.max(...all) * 1.02;
+  const X = s => 40 + (c.width - 50) * s / maxS, Y = v => 10 + (c.height - 35) * (hi - v) / (hi - lo || 1);
+  g.strokeStyle = '#2b2140'; g.fillStyle = '#968bb0'; g.font = '20px sans-serif';
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4; g.beginPath(); g.moveTo(40, Y(v)); g.lineTo(c.width, Y(v)); g.stroke(); g.fillText(v.toFixed(1), 2, Y(v) + 6); }
+  const line = (pts, col, key) => { g.strokeStyle = col; g.lineWidth = 3; g.beginPath();
+    pts.forEach((p, i) => i ? g.lineTo(X(p.step), Y(p[key])) : g.moveTo(X(p.step), Y(p[key]))); g.stroke(); };
+  line(tr, '#a06bff', 'loss'); line(va, '#4ade80', 'val_loss');
+}
+async function poll() {
+  try {
+    const s = await api('/api/train/status');
+    if (s.run_id) {
+      const pct = s.total ? 100 * s.step / s.total : 0; $('#prog').style.width = pct + '%';
+      st($('#trStatus'), s.running
+        ? `Run #${s.run_id} · ${s.phase} · step ${s.step || 0}/${s.total || '?'} · loss ${f3(s.loss)} · val ${f3(s.val_loss)} · ${fmt(Math.round(s.tok_s || 0))} tokens/s · ${Math.round((s.elapsed || 0) / 60)} min`
+        : `Last run #${s.run_id}: ${s.status || s.phase}${s.error ? ' — ' + s.error : ''}`, s.status === 'failed' ? 'err' : '');
+      const logs = await api('/api/train/logs?run=' + s.run_id);
+      drawChart(logs);
+      $('#log').textContent = logs.filter(l => l.msg).slice(-40).map(l => `[${l.step}] ${l.msg}`).join('\n');
+      $('#log').scrollTop = 1e9;
+      if (!s.running && poll.wasRunning) loadOv();
+      poll.wasRunning = s.running;
+    }
+  } catch (e) { st($('#trStatus'), e.message, 'err'); }
+}
+$('#startBtn').onclick = async () => {
+  try {
+    const r = await api('/api/train/start', {method:'POST', body:{
+      mode: $('#tMode').value, preset: $('#tPreset').value, steps: +$('#tSteps').value, max_minutes: +$('#tMin').value,
+      lr: +$('#tLr').value, batch_size: +$('#tBatch').value, pretrain_mix: +$('#tMix').value, notes: $('#tNotes').value,
+      from_scratch: $('#tScratch').checked, rebuild_tokenizer: $('#tRetok').checked}});
+    st($('#startStatus'), 'Started run #' + r.run_id, 'ok'); poll();
+  } catch (e) { st($('#startStatus'), e.message, 'err'); }
+};
+$('#stopBtn').onclick = () => api('/api/train/stop', {method:'POST', body:{}}).then(poll);
+
+/* datasets */
+async function loadDs() {
+  const d = await api('/api/datasets');
+  $('#dList').innerHTML = d.map(x => `<div class="item"><div class="grow"><b>${esc(x.name)}</b>
+    <span class="tag">${x.kind === 'sft' ? 'Q&A' : 'text'}</span>${x.enabled ? '' : '<span class="tag">off</span>'}
+    <div class="note">${fmt(x.n_items)} ${x.kind === 'sft' ? 'pairs' : 'docs'} · ${fmt(x.n_chars)} chars</div></div>
+    <button class="btn sm" onclick="tgl(${x.id})">${x.enabled ? 'Disable' : 'Enable'}</button>
+    <button class="btn sm danger" onclick="delDs(${x.id})">Delete</button></div>`).join('') || '<p class="note">No datasets yet.</p>';
+}
+window.tgl = id => api(`/api/datasets/${id}/toggle`, {method:'POST', body:{}}).then(loadDs);
+window.delDs = id => confirm('Delete this dataset?') && api('/api/datasets/' + id, {method:'DELETE'}).then(loadDs);
+$('#dAdd').onclick = async () => {
+  let text = $('#dText').value; const f = $('#dFile').files[0];
+  if (f) text = await f.text();
+  st($('#dStatus'), 'Adding…');
+  try {
+    const r = await api('/api/datasets', {method:'POST', body:{name: $('#dName').value || (f && f.name) || '', kind: $('#dKind').value, url: $('#dUrl').value.trim(), text}});
+    st($('#dStatus'), `Added ${fmt(r.items)} items. Train a run to learn from it.`, 'ok');
+    $('#dText').value = ''; $('#dUrl').value = ''; $('#dFile').value = ''; loadDs(); loadOv();
+  } catch (e) { st($('#dStatus'), e.message, 'err'); }
+};
+
+/* teach */
+async function loadQ() {
+  const q = await api('/api/sft?limit=60');
+  $('#qList').innerHTML = q.map(x => `<div class="item"><div class="grow"><b>${esc(x.prompt.slice(0, 160))}</b><span class="tag">${esc(x.source)}</span>
+    <div class="note">${esc(x.response.slice(0, 240))}</div></div><button class="btn sm danger" onclick="delQ(${x.id})">✕</button></div>`).join('');
+}
+window.delQ = id => api('/api/sft/' + id, {method:'DELETE'}).then(loadQ);
+$('#qAdd').onclick = async () => {
+  try { await api('/api/sft', {method:'POST', body:{prompt: $('#qP').value, response: $('#qR').value}});
+    st($('#qStatus'), 'Saved. It will be learned in the next training run.', 'ok'); $('#qP').value = $('#qR').value = ''; loadQ(); }
+  catch (e) { st($('#qStatus'), e.message, 'err'); }
+};
+
+/* runs & checkpoints */
+async function loadRuns() {
+  const r = await api('/api/train/runs');
+  $('#runList').innerHTML = '<table><tr><th>#</th><th>Mode</th><th>Status</th><th>Steps</th><th>Best val</th><th>Params</th><th>Started</th></tr>' +
+    r.map(x => `<tr><td>${x.id}</td><td>${x.mode}</td><td>${x.status}${x.error ? '<br><span class="note">' + esc(x.error) + '</span>' : ''}</td>
+    <td>${fmt(x.steps)}</td><td>${f3(x.best_val)}</td><td>${fmt(x.n_params)}</td><td>${esc((x.started_at || '').slice(0, 16))}</td></tr>`).join('') + '</table>';
+}
+async function loadCk() {
+  const c = await api('/api/checkpoints');
+  $('#ckList').innerHTML = c.map(x => `<div class="item"><div class="grow"><b>${esc(x.name)}</b>${x.active ? '<span class="tag act">active</span>' : ''}
+    <div class="note">${fmt(x.params)} params · step ${fmt(x.step)} · val loss ${f3(x.val_loss)} · ${x.size_mb ?? '?'} MB · ${esc((x.created_at || '').slice(0, 16))}<br>${esc(x.notes || '')}</div></div>
+    ${x.active ? '' : `<button class="btn sm" onclick="act(${x.id})">Use</button><button class="btn sm danger" onclick="delCk(${x.id})">Delete</button>`}</div>`).join('') || '<p class="note">No checkpoints yet. Start a run.</p>';
+}
+window.act = id => api('/api/checkpoints/activate', {method:'POST', body:{id}}).then(() => { loadCk(); loadOv(); });
+window.delCk = id => confirm('Delete these weights permanently?') && api('/api/checkpoints/' + id, {method:'DELETE'}).then(loadCk);
+
+/* test */
+$('#xRun').onclick = async () => {
+  $('#xOut').textContent = 'Generating…';
+  try { const r = await api('/api/model/test', {method:'POST', body:{prompt: $('#xP').value, mode: $('#xMode').value, temperature: +$('#xT').value, max_tokens: +$('#xN').value}});
+    $('#xOut').textContent = r.output + `\n\n— ${r.checkpoint}, ${r.ms} ms`; }
+  catch (e) { $('#xOut').textContent = e.message; }
+};
+$('#eRun').onclick = async () => {
+  $('#eOut').innerHTML = '<p class="note">Running…</p>';
+  try { const r = await api('/api/model/eval', {method:'POST', body:{n: 8}});
+    if (r.error) throw new Error(r.error);
+    $('#eOut').innerHTML = `<p><b>${esc(r.checkpoint)}</b> · loss ${r.avg_loss} · perplexity ${r.perplexity} · word overlap ${(r.word_overlap * 100).toFixed(1)}%</p>
+      <table><tr><th>Prompt</th><th>Expected</th><th>Model said</th><th>Overlap</th></tr>` +
+      r.items.map(i => `<tr><td>${esc(i.prompt)}</td><td>${esc(i.expected)}</td><td>${esc(i.output)}</td><td>${(i.overlap * 100).toFixed(0)}%</td></tr>`).join('') + '</table>';
+  } catch (e) { $('#eOut').innerHTML = `<p class="status err">${esc(e.message)}</p>`; }
+};
+
+/* tokenizer */
+async function loadTok() { const m = await api('/api/model'); $('#tokInfo').textContent = m.tokenizer ? `Byte-level BPE learned from your data: ${fmt(m.tokenizer.vocab_size)} tokens (${fmt(m.tokenizer.merges)} merges).` : 'Not learned yet; the first training run builds it.'; }
+$('#kRun').onclick = async () => {
+  try { const r = await api('/api/model/tokenize', {method:'POST', body:{text: $('#kT').value}});
+    $('#kOut').innerHTML = `<p class="note">${r.count} tokens</p>` + r.pieces.map((p, i) => `<span class="tokp" title="id ${r.ids[i]}">${esc(p).replace(/ /g, '·')}</span>`).join(''); }
+  catch (e) { $('#kOut').textContent = e.message; }
+};
+
+loadOv(); poll(); setInterval(poll, 3000); setInterval(loadOv, 30000);
+</script>
+</body>
+</html>

@@ -158,6 +158,11 @@
 
 <main id="paneTrain">
   <div class="card">
+    <h2>Train the model itself</h2>
+    <p class="sub">Datasets, training runs, live loss charts, checkpoints and tests for your own weights.</p>
+    <div class="row"><a class="btn primary" href="/train" style="text-align:center;text-decoration:none">Open Training dashboard</a></div>
+  </div>
+  <div class="card">
     <h2>Teach it</h2>
     <p class="sub">Paste writing, notes or documents. It becomes long-term knowledge that Chat uses immediately.</p>
     <textarea id="trainText" rows="8" placeholder="Paste anything you want it to know…"></textarea>
@@ -177,21 +182,20 @@
 
 <main id="paneSet">
   <div class="card">
-    <h2>AI model</h2>
-    <p class="sub">Any OpenAI-compatible endpoint. Without one, Chat can only quote memories.</p>
-    <label for="sUrl">Endpoint</label>
-    <input id="sUrl" placeholder="http://localhost:11434/v1" autocapitalize="off" spellcheck="false">
-    <label for="sModel">Model</label>
-    <input id="sModel" placeholder="llama3.2" autocapitalize="off" spellcheck="false">
-    <label for="sKey">API key (optional, stored on the server)</label>
-    <input id="sKey" type="password" placeholder="sk-…" autocomplete="off">
+    <h2>Your model</h2>
+    <p class="sub">Answers come from your own trained weights. No outside AI. <a href="/train" style="color:#c9b3ff">Open the Training dashboard →</a></p>
+    <div class="status" id="modelInfo"></div>
+    <label for="sTemp">Creativity (temperature, 0 = most predictable)</label>
+    <input id="sTemp" type="number" step="0.1" min="0" max="2">
+    <label for="sMax">Max answer length (tokens)</label>
+    <input id="sMax" type="number" min="10" max="1000">
     <label for="sName">Assistant name</label>
     <input id="sName" placeholder="My Assistant">
     <label for="sPersona">Personality</label>
     <textarea id="sPersona" rows="3"></textarea>
     <div class="row">
       <button class="btn primary" id="saveSet">Save</button>
-      <button class="btn" id="testAi">Test connection</button>
+      <button class="btn" id="testAi">Test model</button>
     </div>
     <div class="status" id="setStatus"></div>
   </div>
@@ -199,7 +203,7 @@
   <div class="card">
     <h2>Learning</h2>
     <div class="switch"><span>Learn facts from chats</span><input type="checkbox" id="autoLearn"></div>
-    <div class="switch"><span>Quote memories when no AI</span><input type="checkbox" id="offline"></div>
+    <div class="switch"><span>Quote memories when untrained</span><input type="checkbox" id="offline"></div>
     <label for="sK">Memories recalled per message</label>
     <input id="sK" type="number" min="1" max="20">
     <div class="row"><button class="btn primary" id="saveLearn">Save learning settings</button></div>
@@ -285,8 +289,8 @@
     try {
       const h = await api('/api/health');
       $('#aiDot').className = 'dot ' + (h.ai.configured ? 'on' : 'off');
-      $('#aiText').textContent = h.ai.configured ? h.ai.model : 'no AI';
-      $('#aiText').title = h.ai.configured ? h.ai.base_url : 'Set an endpoint in Settings';
+      $('#aiText').textContent = h.training ? 'training…' : (h.ai.configured ? h.ai.model : 'untrained');
+      $('#aiText').title = 'Your own model';
     } catch {
       $('#aiDot').className = 'dot off';
       $('#aiText').textContent = 'offline';
@@ -584,9 +588,9 @@
   async function loadSettings() {
     try {
       const s = await api('/api/settings');
-      $('#sUrl').value = s.base_url || '';
-      $('#sModel').value = s.model || '';
-      $('#sKey').value = '';
+      $('#sTemp').value = s.temperature || 0.8;
+      $('#sMax').value = s.max_tokens || 200;
+      try { const h = await api('/api/health'); $('#modelInfo').textContent = h.ai.configured ? 'Active checkpoint: ' + h.ai.model : 'Not trained yet — open the Training dashboard.'; } catch {}
       $('#sName').value = s.name || '';
       $('#sPersona').value = s.persona || '';
       $('#autoLearn').checked = s.auto_learn === '1';
@@ -598,10 +602,9 @@
   $('#saveSet').onclick = async () => {
     try {
       const body = {
-        base_url: $('#sUrl').value.trim(), model: $('#sModel').value.trim(),
+        temperature: String($('#sTemp').value || 0.8), max_tokens: String($('#sMax').value || 200),
         name: $('#sName').value.trim() || 'My Assistant', persona: $('#sPersona').value.trim()
       };
-      if ($('#sKey').value.trim()) body.api_key = $('#sKey').value.trim();
       await api('/api/settings', { method: 'POST', body });
       $('#setStatus').className = 'status ok'; $('#setStatus').textContent = 'Saved.';
       loadHealth(); loadBrand();
@@ -612,7 +615,7 @@
     try {
       const r = await api('/api/ai/test', { method: 'POST', body: {} });
       $('#setStatus').className = 'status ok';
-      $('#setStatus').textContent = `Connected — ${r.ms} ms — "${String(r.reply || '').trim().slice(0, 60)}"`;
+      $('#setStatus').textContent = `Model replied in ${r.ms} ms — "${String(r.reply || '').trim().slice(0, 60)}"`;
     } catch (e) { $('#setStatus').className = 'status err'; $('#setStatus').textContent = 'Failed: ' + e.message; }
   };
   $('#saveLearn').onclick = async () => {
